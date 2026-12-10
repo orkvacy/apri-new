@@ -122,9 +122,23 @@ Pilih 20 URL dari situs lama (campuran: `/jurnal/<slug>`, `/penelitian/<slug>`, 
 | `/posts/:slug` | `/id/berita/:slug` |
 | `/category`, `/artikel`, `/search` | `/id/berita` |
 | `/category/:slug`, `/tags/:slug`, `/authors/:slug` | `/id/berita?kategori=` / `?tag=` / `?penulis=` |
+| `/storage/<path>` (berkas lama) | `/media/<path>` (juga ditangani Nginx tanpa Next) |
+| `/p/tentang`, `/id/p/tentang`, `/en/p/tentang` | `/id/tentang`, `/id/tentang`, `/en/tentang` (halaman `tentang` punya rute sendiri; tidak masuk sitemap) |
 | `/blog-single`, `/blog-single-alt`, `/classic`, `/minimal`, `/personal`, `/personal-alt` | `/id` |
 
 Untuk tiap URL: `curl -sI https://apri.example/<path-lama>` harus 301 ke tujuan yang benar lalu 200 (setelah DNS beralih; sebelum itu uji dengan `curl --resolve apri.example:443:IP-VPS`). Catat URL yang gagal; tambahkan baris di tabel `redirects` lewat admin bila perlu.
+
+**Urutan redirect (penting untuk aturan admin).** Redirect legacy di `next.config` (`legacy-redirects.ts`) dijalankan SEBELUM redirect tabel `redirects` (DB, di `proxy.ts`). Akibatnya aturan admin dengan `from_path` yang cocok pola legacy (`/posts/x`, `/jurnal/x`, `/p/x`, `/about`, ...) tidak akan pernah tercapai. Untuk memetakan slug lama yang sudah diubah, pakai path BARU sebagai `from_path`, mis. `/id/berita/slug-lama` (bukan `/posts/slug-lama`). Pencocokan `from_path` DB hanya untuk path persis, dan path yang mengandung titik (`/file.pdf`) tidak melewati `proxy.ts` sama sekali (dikecualikan matcher), jadi redirect DB tidak bisa dipakai untuk path bertitik; gunakan Nginx untuk itu.
+
+**Cek pasca-cutover** (setelah DNS beralih):
+
+```bash
+# redirect apa pun harus ke URL absolut https (bukan http/localhost)
+curl -sI https://apri.example/posts/<slug-ada>        # 301, Location: https://apri.example/id/berita/<slug>
+curl -sI https://apri.example/<path-aturan-DB>        # 301/302, Location: https://...
+curl -sI https://apri.example/storage/<berkas-yang-ada>   # 301, Location: /media/<berkas>
+curl -sI https://apri.example/                        # 307/308 ke /id, Location: https://apri.example/id
+```
 
 ## 7. Ganti server block domain ke Next/Go
 
