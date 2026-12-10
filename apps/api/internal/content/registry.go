@@ -163,6 +163,13 @@ var registryList = []Resource{
 	{
 		Name: "posts", Table: "posts", Label: "Berita",
 		HasSlug: true, SlugFrom: "title", Visibility: VisPublished, DefaultOrder: "published_at DESC, id DESC",
+		SlugFilters: []SlugFilter{
+			{Param: "category", RefTable: "categories", Column: "category_id"},
+			{Param: "author", RefTable: "authors", Column: "author_id"},
+			{Param: "tag", RefTable: "tags", JoinTable: "post_tag", JoinFK: "post_id", JoinRefFK: "tag_id"},
+		},
+		FilterAliases: map[string]string{"featured": "is_featured"},
+		RelatedBy:     "category_id", RelatedLimit: 3,
 		Fields: []Field{
 			fld("title", "Judul", KindText, tr, req, searchable),
 			ref("author_id", "Penulis", "authors", req, filterable),

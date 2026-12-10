@@ -69,10 +69,22 @@ func pageParams(q url.Values, maxPer int) (page, perPage int) {
 func filterParams(res Resource, q url.Values) ([]filterValue, error) {
 	var out []filterValue
 	for _, f := range res.Fields {
-		if !f.Filterable || !f.HasColumn() || !q.Has(f.Name) {
+		param := f.Name
+		if !f.Filterable || !f.HasColumn() {
 			continue
 		}
-		raw := strings.TrimSpace(q.Get(f.Name))
+		if !q.Has(param) {
+			param = ""
+			for alias, target := range res.FilterAliases {
+				if target == f.Name && q.Has(alias) {
+					param = alias
+				}
+			}
+			if param == "" {
+				continue
+			}
+		}
+		raw := strings.TrimSpace(q.Get(param))
 		var v any = raw
 		switch f.Kind {
 		case KindInt, KindRef:
@@ -115,8 +127,14 @@ func (h *Handler) publicList(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	page, perPage := pageParams(q, maxPublicPerPage)
+	var slugs []slugValue
+	for _, sf := range res.SlugFilters {
+		if v := strings.TrimSpace(q.Get(sf.Param)); v != "" {
+			slugs = append(slugs, slugValue{filter: sf, slug: v})
+		}
+	}
 	recs, total, err := fetchList(r.Context(), h.DB, res, listQuery{
-		public: true, q: q.Get("q"), filters: filters, page: page, perPage: perPage,
+		public: true, q: q.Get("q"), filters: filters, page: page, perPage: perPage, slugs: slugs,
 	})
 	if err != nil {
 		internalError(w, err)
@@ -148,10 +166,36 @@ func (h *Handler) publicDetail(w http.ResponseWriter, r *http.Request) {
 		internalError(w, err)
 		return
 	}
-	items, err := publicItems(r.Context(), h.DB, res, []record{rec}, resolveLocale(r.URL.Query().Get("locale")), false)
+	locale := resolveLocale(r.URL.Query().Get("locale"))
+	items, err := publicItems(r.Context(), h.DB, res, []record{rec}, locale, false)
 	if err != nil {
 		internalError(w, err)
 		return
 	}
+	if res.RelatedBy != "" {
+		related, err := h.related(r, res, rec, locale)
+		if err != nil {
+			internalError(w, err)
+			return
+		}
+		items[0]["related"] = related
+	}
 	httpx.JSON(w, http.StatusOK, items[0])
+}
+
+// related returns up to RelatedLimit other publicly visible rows that share
+// the RelatedBy ref with rec, as list items. Empty when rec has no such ref.
+func (h *Handler) related(r *http.Request, res Resource, rec record, locale string) ([]map[string]any, error) {
+	refID, ok := rec[res.RelatedBy].(int64)
+	if !ok {
+		return []map[string]any{}, nil
+	}
+	recs, _, err := fetchList(r.Context(), h.DB, res, listQuery{
+		public: true, page: 1, perPage: res.RelatedLimit,
+		extra: []extraCond{{sql: qi(res.RelatedBy) + " = ? AND `id` <> ?", args: []any{refID, rec["id"]}}},
+	})
+	if err != nil {
+		return nil, err
+	}
+	return publicItems(r.Context(), h.DB, res, recs, locale, true)
 }

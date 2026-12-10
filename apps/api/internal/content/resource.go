@@ -101,6 +101,28 @@ type Resource struct {
 	// AdminOnly resources are not served by the generic public routes.
 	AdminOnly    bool   `json:"admin_only"`
 	DefaultOrder string `json:"-"`
+	// SlugFilters are public list filters that match by the slug of a
+	// related row (e.g. ?category=<slug>).
+	SlugFilters []SlugFilter `json:"-"`
+	// FilterAliases maps an extra public query param to a Filterable field.
+	FilterAliases map[string]string `json:"-"`
+	// RelatedBy names a ref field; public detail adds "related": up to
+	// RelatedLimit other visible rows sharing that ref.
+	RelatedBy    string `json:"-"`
+	RelatedLimit int    `json:"-"`
+}
+
+// SlugFilter describes a query param matched against another table's slug.
+// With JoinTable empty, Column on the resource's table is compared to the id
+// of the RefTable row with that slug. Otherwise the match goes through the
+// join table (JoinFK -> this table's id, JoinRefFK -> RefTable id).
+type SlugFilter struct {
+	Param     string
+	RefTable  string
+	Column    string
+	JoinTable string
+	JoinFK    string
+	JoinRefFK string
 }
 
 // Field returns the field with the given name.

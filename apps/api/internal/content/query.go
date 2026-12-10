@@ -97,6 +97,31 @@ type listQuery struct {
 	filters []filterValue
 	page    int
 	perPage int
+	// slugs are validated slug filters (param -> slug); extra are fixed
+	// conditions built by the server with placeholders only.
+	slugs []slugValue
+	extra []extraCond
+}
+
+type slugValue struct {
+	filter SlugFilter
+	slug   string
+}
+
+type extraCond struct {
+	sql  string
+	args []any
+}
+
+// slugCond builds the condition for a slug filter. Identifiers come from
+// descriptors; the slug is a parameter.
+func slugCond(res Resource, sv slugValue) (string, []any) {
+	f := sv.filter
+	if f.JoinTable == "" {
+		return qi(f.Column) + " IN (SELECT `id` FROM " + qi(f.RefTable) + " WHERE `slug` = ?)", []any{sv.slug}
+	}
+	return "EXISTS (SELECT 1 FROM " + qi(f.JoinTable) + " j JOIN " + qi(f.RefTable) + " r ON r.`id` = j." + qi(f.JoinRefFK) +
+		" WHERE j." + qi(f.JoinFK) + " = " + qi(res.Table) + ".`id` AND r.`slug` = ?)", []any{sv.slug}
 }
 
 func escapeLike(s string) string {
@@ -112,6 +137,13 @@ func buildWhere(res Resource, lq listQuery) *where {
 	}
 	for _, fv := range lq.filters {
 		w.add(qi(fv.field.Name)+" = ?", fv.value)
+	}
+	for _, sv := range lq.slugs {
+		c, a := slugCond(res, sv)
+		w.add(c, a...)
+	}
+	for _, e := range lq.extra {
+		w.add(e.sql, e.args...)
 	}
 	if q := strings.TrimSpace(lq.q); q != "" {
 		pat := "%" + escapeLike(q) + "%"
