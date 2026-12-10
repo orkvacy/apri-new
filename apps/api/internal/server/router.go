@@ -5,6 +5,7 @@ import (
 
 	"apri/api/internal/auth"
 	"apri/api/internal/config"
+	"apri/api/internal/content"
 	"apri/api/internal/httpx"
 
 	"github.com/go-chi/chi/v5"
@@ -39,6 +40,9 @@ func NewRouter(d Deps) http.Handler {
 			r.Use(httpx.RequireCSRFHeader)
 			ah.Routes(r)
 		})
+
+		ch := &content.Handler{DB: d.DB}
+		r.Route("/api/public", ch.PublicRoutes)
 
 		r.Route("/api/admin", func(r chi.Router) {
 			r.Use(httpx.RequireCSRFHeader, auth.LoadSession(d.DB), auth.RequireRole("admin", "super_admin"))
