@@ -710,10 +710,16 @@ func (r *runner) localize(raw string) (string, bool) {
 			return "", false
 		}
 	}
-	if strings.HasPrefix(u, "//") || strings.HasPrefix(u, "/\\") {
+	if strings.HasPrefix(u, "//") {
 		return "", false
 	}
-	if m := schemeRE.FindString(u); m != "" {
+	m := schemeRE.FindString(u)
+	isHTTP := strings.EqualFold(m, "http:") || strings.EqualFold(m, "https:")
+	if !isHTTP && strings.Contains(u, "\\") {
+		// browsers treat "\" like "/": "\evil.com" would become "//evil.com"
+		return "", false
+	}
+	if m != "" {
 		switch strings.ToLower(strings.TrimSuffix(m, ":")) {
 		case "mailto", "tel":
 			return u, true

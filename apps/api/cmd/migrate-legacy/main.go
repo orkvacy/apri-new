@@ -58,18 +58,12 @@ func main() {
 		fmt.Fprintln(os.Stderr, "WARNING: LEGACY_BASE_URL is empty. Absolute links to the old site inside HTML and menus will NOT be rewritten; only relative /storage/ links are.")
 	}
 
-	src, err := db.Open(cfg.LegacyDSN)
+	// Read-only is part of the DSN, so it also holds for reconnects.
+	src, err := legacy.OpenSource(cfg.LegacyDSN)
 	if err != nil {
 		log.Fatalf("legacy database: %v", err)
 	}
 	defer src.Close()
-	// One pinned connection so the read-only session setting applies to every query.
-	src.SetMaxOpenConns(1)
-	src.SetMaxIdleConns(1)
-	src.SetConnMaxLifetime(0)
-	if _, err := src.Exec("SET SESSION TRANSACTION READ ONLY"); err != nil {
-		log.Fatalf("legacy database: cannot set read-only session: %v", err)
-	}
 	dst, err := db.Open(cfg.DatabaseDSN)
 	if err != nil {
 		log.Fatalf("database: %v", err)

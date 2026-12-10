@@ -3,6 +3,7 @@ package legacy
 import (
 	"context"
 	_ "embed"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -592,14 +593,16 @@ func TestMigrateMenuURLSchemes(t *testing.T) {
 	 (1,'mail','custom_url','mailto:a@b.co',5),
 	 (1,'tel','custom_url','tel:+62812',6),
 	 (1,'web','custom_url','https://contoh.com',7),
-	 (1,'anchor','custom_url','#top',8)`)
+	 (1,'anchor','custom_url','#top',8),
+	 (1,'bs','custom_url','\\\\evil.com',9),
+	 (1,'bs2','custom_url','/\\\\evil.com',10)`)
 	rep := e.run(t, false)
 	var labels []string
 	e.dst.Select(&labels, "SELECT label FROM menu_items ORDER BY sort_order")
 	if strings.Join(labels, ",") != "mail,tel,web,anchor" {
 		t.Errorf("migrated labels = %v", labels)
 	}
-	if s := rep.Tables["menu_items"]; s == nil || s.Skipped != 4 {
+	if s := rep.Tables["menu_items"]; s == nil || s.Skipped != 6 {
 		t.Errorf("menu_items stat = %+v", s)
 	}
 }
@@ -613,5 +616,42 @@ func TestMigrateAboutPageForcedPublished(t *testing.T) {
 	e.dst.QueryRow("SELECT status, DATE_FORMAT(published_at,'%Y-%m-%d %H:%i:%s') FROM pages WHERE slug='tentang'").Scan(&st, &pub)
 	if st != "published" || pub == nil || *pub != "2026-01-02 03:04:05" {
 		t.Errorf("about -> %s %v", st, pub)
+	}
+}
+
+func TestReadOnlyVar(t *testing.T) {
+	for v, want := range map[string]string{
+		"10.4.32-MariaDB": "tx_read_only", "11.0.5-MariaDB": "tx_read_only", "11.1.2-MariaDB": "transaction_read_only",
+		"11.4.2-MariaDB-log": "transaction_read_only", "8.0.36": "transaction_read_only", "5.7.44-log": "transaction_read_only",
+	} {
+		if got := readOnlyVar(v); got != want {
+			t.Errorf("readOnlyVar(%q) = %s, want %s", v, got, want)
+		}
+	}
+}
+
+func TestOpenSourceIsReadOnlyAcrossReconnects(t *testing.T) {
+	newLegacyDB(t) // creates apri_legacy_test with the schema
+	cfg, err := mysql.ParseDSN(os.Getenv("APRI_TEST_DSN"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg.DBName = legacyDBName
+	src, err := OpenSource(cfg.FormatDSN())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer src.Close()
+	src.SetMaxIdleConns(0) // every statement opens a fresh connection
+	for i := 0; i < 3; i++ {
+		_, err := src.Exec("INSERT INTO tags (name, slug) VALUES ('x', ?)", fmt.Sprint("s", i))
+		var me *mysql.MySQLError
+		if !errors.As(err, &me) || me.Number != 1792 {
+			t.Fatalf("insert %d on fresh connection: err = %v, want error 1792", i, err)
+		}
+	}
+	var n int
+	if err := src.Get(&n, "SELECT COUNT(*) FROM tags"); err != nil || n != 0 {
+		t.Errorf("select: %d %v", n, err)
 	}
 }

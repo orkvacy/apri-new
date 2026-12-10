@@ -55,6 +55,17 @@ func TestRewriteHTMLSrcsetCSSAndWWW(t *testing.T) {
 	}
 }
 
+func TestRewriteHTMLSpecialCharsInAttr(t *testing.T) {
+	in := `<img src="/storage/uploads/image(1).jpg"><a href="/storage/a,b.pdf">x</a>`
+	want := `<img src="/media/uploads/image(1).jpg"><a href="/media/a,b.pdf">x</a>`
+	if got := RewriteHTML(in, ""); got != want {
+		t.Errorf("got %s", got)
+	}
+	if got := StoragePaths(in, ""); !reflect.DeepEqual(got, []string{"uploads/image(1).jpg", "a,b.pdf"}) {
+		t.Errorf("StoragePaths = %v", got)
+	}
+}
+
 func TestLeftoverStorage(t *testing.T) {
 	base := "https://apri.or.id"
 	in := `<div data-bg="/storage/x.jpg"></div><p>lihat https://www.apri.or.id/storage/y.pdf</p>` +

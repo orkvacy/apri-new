@@ -33,7 +33,14 @@ func hostPattern(base string) string {
 	return `(?:(?:https?:)?//(?:www\.)?` + regexp.QuoteMeta(h) + `)?`
 }
 
-const storagePath = `/storage/([^"'?#\s),(]*)`
+// Path classes after "/storage/". Quoted attributes may contain any character
+// but the quote, "?", "#" and whitespace; srcset also stops at a comma, CSS
+// url() at ")".
+const (
+	storagePath       = `/storage/([^"'?#\s]*)`
+	storagePathSrcset = `/storage/([^"'?#\s,]*)`
+	storagePathCSS    = `/storage/([^"'?#\s)]*)`
+)
 
 type rewriter struct {
 	attr, srcset, cand, css *regexp.Regexp
@@ -47,8 +54,8 @@ func newRewriter(base string) *rewriter {
 	return &rewriter{
 		attr:     regexp.MustCompile(`(?i)((?:src|href|poster|data-src)\s*=\s*["'])` + pre + storagePath),
 		srcset:   regexp.MustCompile(`(?i)(srcset\s*=\s*)("[^"]*"|'[^']*')`),
-		cand:     regexp.MustCompile(`(?i)(^|[\s,"'])` + pre + storagePath),
-		css:      regexp.MustCompile(`(?i)(url\(\s*["']?)` + pre + storagePath),
+		cand:     regexp.MustCompile(`(?i)(^|[\s,"'])` + pre + storagePathSrcset),
+		css:      regexp.MustCompile(`(?i)(url\(\s*["']?)` + pre + storagePathCSS),
 		leftover: regexp.MustCompile(`(?i)([^"'\s(=,<>]*)/storage/[^"'\s)<>]*`),
 		host:     h,
 	}
