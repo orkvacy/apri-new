@@ -36,9 +36,11 @@ type Field struct {
 	Filterable   bool   `json:"filterable"`
 	Searchable   bool   `json:"searchable"`
 	// DetailOnly omits the field from public LIST responses (kept on detail and in admin).
-	DetailOnly bool     `json:"-"`
-	Options    []string `json:"options,omitempty"`
-	Ref        string   `json:"ref,omitempty"`
+	DetailOnly bool `json:"-"`
+	// Private omits the field from every public response (admin only).
+	Private bool     `json:"-"`
+	Options []string `json:"options,omitempty"`
+	Ref     string   `json:"ref,omitempty"`
 	// Default is used on create when the field is absent from the body.
 	Default any `json:"default,omitempty"`
 	// MaxLen caps string length in characters (0 = kind default).

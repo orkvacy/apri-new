@@ -8,6 +8,7 @@ func req(f *Field)        { f.Required = true }
 func filterable(f *Field) { f.Filterable = true }
 func searchable(f *Field) { f.Searchable = true }
 func detailOnly(f *Field) { f.DetailOnly = true }
+func private(f *Field)    { f.Private = true }
 func limit(n int) opt     { return func(f *Field) { f.MaxLen = n } }
 func def(v any) opt       { return func(f *Field) { f.Default = v } }
 func options(o ...string) opt {
@@ -136,7 +137,7 @@ var registryList = []Resource{
 			fld("cv_document_path", "Dokumen CV", KindFile),
 			fld("bio", "Biografi", KindTextarea, tr),
 			fld("contact_email", "Email", KindEmail, detailOnly),
-			fld("contact_phone", "Telepon Narahubung", KindText, limit(50), detailOnly), sortOrder, isActive,
+			fld("contact_phone", "Telepon Narahubung", KindText, limit(50), private), sortOrder, isActive,
 		},
 	},
 	{

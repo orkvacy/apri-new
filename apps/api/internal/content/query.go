@@ -498,7 +498,7 @@ func publicItems(ctx context.Context, db *sqlx.DB, res Resource, recs []record, 
 			item["slug"] = r["slug"]
 		}
 		for _, f := range res.Fields {
-			if list && (f.Kind == KindHTML || f.DetailOnly) {
+			if f.Private || (list && (f.Kind == KindHTML || f.DetailOnly)) {
 				continue
 			}
 			switch f.Kind {

@@ -289,8 +289,12 @@ func TestMemberContactDetailOnly(t *testing.T) {
 		}
 	}
 	_, one := getItem(t, h, "/api/public/members/ani", nil)
-	if one.Data["contact_email"] != "ani@example.org" || one.Data["contact_phone"] != "0812" {
+	if one.Data["contact_email"] != "ani@example.org" {
 		t.Errorf("detail = %v", one.Data)
+	}
+	// Owner decision: member phone numbers are never public (email only).
+	if _, ok := one.Data["contact_phone"]; ok {
+		t.Errorf("member detail exposes contact_phone: %v", one.Data)
 	}
 	jl := getList(t, h, "/api/public/journals")
 	if jl.Data[0]["contact_phone"] != "0811" {
