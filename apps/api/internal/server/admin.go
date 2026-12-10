@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"apri/api/internal/auth"
+	"apri/api/internal/content"
 	"apri/api/internal/httpx"
 
 	"github.com/go-chi/chi/v5"
@@ -18,10 +19,16 @@ import (
 //	r.Get("/profile", profile.Get(d))
 //
 // Note: chi only runs a sub-router's middleware once it has at least one route.
-func registerAdminRoutes(r chi.Router, _ Deps) {
+func registerAdminRoutes(r chi.Router, d Deps) {
 	// Lets the admin UI check that its session is still valid and which role it has.
 	r.Get("/whoami", func(w http.ResponseWriter, req *http.Request) {
 		u, _ := auth.CurrentUser(req)
 		httpx.JSON(w, http.StatusOK, map[string]any{"user": u})
 	})
+
+	// Generic content engine: /schema and /{resource}[/{id}] CRUD. Static
+	// routes registered here or later (e.g. /media, /settings) take precedence
+	// over the {resource} pattern.
+	ch := &content.Handler{DB: d.DB}
+	ch.AdminRoutes(r)
 }
