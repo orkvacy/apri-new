@@ -33,3 +33,20 @@ func TestError(t *testing.T) {
 		t.Fatalf("body = %q, want %q", got, want)
 	}
 }
+
+func TestJSONPage(t *testing.T) {
+	rec := httptest.NewRecorder()
+	JSONPage(rec, []int{1}, PageMeta{Page: 2, PerPage: 12, Total: 13})
+	if got, want := rec.Body.String(), "{\"data\":[1],\"meta\":{\"page\":2,\"per_page\":12,\"total\":13}}\n"; rec.Code != 200 || got != want {
+		t.Fatalf("%d body = %q, want %q", rec.Code, got, want)
+	}
+}
+
+func TestValidationError(t *testing.T) {
+	rec := httptest.NewRecorder()
+	ValidationError(rec, map[string]string{"title": "wajib diisi"})
+	want := "{\"error\":\"validation\",\"fields\":{\"title\":\"wajib diisi\"},\"message\":\"Data tidak valid\"}\n"
+	if rec.Code != http.StatusUnprocessableEntity || rec.Body.String() != want {
+		t.Fatalf("%d body = %q", rec.Code, rec.Body)
+	}
+}
