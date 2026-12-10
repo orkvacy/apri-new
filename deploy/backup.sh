@@ -13,7 +13,13 @@ DB_NAME="${DB_NAME:-new-apri}"
 [ -r "$ENV_FILE" ] || { echo "env file tidak terbaca: $ENV_FILE" >&2; exit 1; }
 
 # Ambil hanya variabel yang dibutuhkan (tidak men-source seluruh file, tidak mencetak nilainya).
-get() { grep -E "^$1=" "$ENV_FILE" | tail -n1 | cut -d= -f2-; }
+get() {
+  local v
+  v="$(grep -E "^$1=" "$ENV_FILE" | tail -n1 | cut -d= -f2-)" || true
+  # buang sepasang tanda kutip tunggal/ganda pembungkus
+  if [[ "$v" =~ ^\'(.*)\'$ ]] || [[ "$v" =~ ^\"(.*)\"$ ]]; then v="${BASH_REMATCH[1]}"; fi
+  printf '%s' "$v"
+}
 DSN="$(get DATABASE_DSN)"
 STORAGE_DIR="$(get STORAGE_DIR)"
 [ -n "$DSN" ] && [ -n "$STORAGE_DIR" ] || { echo "DATABASE_DSN/STORAGE_DIR kosong di $ENV_FILE" >&2; exit 1; }

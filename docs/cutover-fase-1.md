@@ -67,21 +67,26 @@ Setelah skema terbentuk, kembalikan `AUTO_MIGRATE=false` dan `sudo systemctl res
 
 ## 3. `migrate-legacy -dry-run` dan review laporan
 
-Siapkan `/etc/apri/legacy.env` (hapus setelah cutover) berisi variabel berikut:
-
-```
-LEGACY_DSN             DSN baca-saja ke database Laravel
-DATABASE_DSN           DSN new-apri (harus berbeda dari LEGACY_DSN)
-LEGACY_STORAGE_DIR     mis. /var/www/laravel/storage/app/public
-LEGACY_PUBLIC_DIR      mis. /var/www/laravel/public
-STORAGE_DIR            /var/lib/apri/storage   (wajib)
-LEGACY_BASE_URL        DOMAIN PRODUKSI LAMA yang sebenarnya, mis. https://www.domain-lama.or.id
-                       (bukan apri.example; dipakai untuk menulis ulang URL absolut di konten)
-```
+Siapkan `/etc/apri/legacy.env` (hapus setelah cutover) dari contoh `deploy/legacy.env.example`:
 
 ```bash
-# api.env berisi DATABASE_DSN & STORAGE_DIR; tambahkan variabel LEGACY_* (bagian yang di-komentar di api.env.example)
-# ke /etc/apri/api.env SEMENTARA, atau ke file terpisah /etc/apri/legacy.env (chmod 640 root:apri) dan source keduanya.
+sudo cp /opt/apri/deploy/legacy.env.example /etc/apri/legacy.env
+sudo chown root:apri /etc/apri/legacy.env && sudo chmod 640 /etc/apri/legacy.env
+sudo nano /etc/apri/legacy.env
+```
+
+Isinya (nilai diapit tanda kutip tunggal karena DSN memuat `(`, `)`, `&`):
+
+```
+LEGACY_DSN='user-baca-saja:PASSWORD@tcp(127.0.0.1:3306)/laravel_lama?parseTime=true'
+LEGACY_STORAGE_DIR='/var/www/laravel/storage/app/public'
+LEGACY_PUBLIC_DIR='/var/www/laravel/public'
+LEGACY_BASE_URL='https://www.domain-lama.or.id'
+```
+
+`LEGACY_BASE_URL` harus domain produksi lama yang sebenarnya (bukan `apri.example`); dipakai untuk menulis ulang URL absolut di konten. `DATABASE_DSN` (harus berbeda dari `LEGACY_DSN`) dan `STORAGE_DIR` (wajib) datang dari `/etc/apri/api.env`.
+
+```bash
 sudo -u apri bash -c 'set -a; . /etc/apri/api.env; . /etc/apri/legacy.env; set +a; exec /opt/apri/bin/migrate-legacy -dry-run' | tee ~/migrate-dry-run.txt
 ```
 
@@ -89,7 +94,7 @@ Dry-run tidak menulis data dan tidak menyalin berkas. **Pemilik situs harus mere
 
 ## 4. Jalankan migrasi sungguhan
 
-Perintah sama dengan langkah 3 tanpa `-dry-run` (`exec /opt/apri/bin/migrate-legacy`). Simpan keluarannya (`| tee ~/migrate-run.txt`). Bila gagal di tengah, lihat bagian Rollback.
+Perintah sama dengan langkah 3 tanpa `-dry-run`, yaitu `... exec /opt/apri/bin/migrate-legacy` (tetap meng-source `api.env` dan `legacy.env`). Hapus `legacy.env` setelah selesai. Simpan keluarannya (`| tee ~/migrate-run.txt`). Bila gagal di tengah, lihat bagian Rollback.
 
 ## 5. Buat admin
 
