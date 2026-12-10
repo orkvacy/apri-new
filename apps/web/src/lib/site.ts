@@ -25,3 +25,8 @@ export async function getSiteChrome(locale: ApiLocale): Promise<{
   ]);
   return { settings, headerMenu, footerMenu };
 }
+
+/** Settings only (for SEO metadata); falls back to defaults if the API is down. */
+export async function getSettings(locale: ApiLocale): Promise<Settings> {
+  return safe(apiGet<{ data: Settings }>('/api/public/settings', { locale }), fallbackSettings, 'settings');
+}

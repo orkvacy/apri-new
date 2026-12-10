@@ -6,14 +6,16 @@ import { apiGet, type ApiLocale } from "@/lib/api";
 import { first, hrefWith, pageOf, PER_PAGE, type SearchParams } from "@/lib/directory";
 import { getNewsSidebar } from "@/lib/news";
 import type { Paged, PostListItem } from "@/types/api";
+import { buildMetadata } from "@/lib/seo";
+import { getSettings } from "@/lib/site";
 
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<SearchParams> };
 
-// Basic metadata; Task 10 replaces it with full SEO.
 export async function generateMetadata({ params }: Pick<Props, "params">): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "news" });
-  return { title: t("title") };
+  const settings = await getSettings(locale as ApiLocale);
+  return buildMetadata({ locale, path: "/berita", title: t("title"), image: settings.default_og_image, siteName: settings.site_name });
 }
 
 export default async function NewsPage({ params, searchParams }: Props) {

@@ -13,19 +13,26 @@ import ser_icon_2 from "@/assets/img/icon/service/service-icon-2.svg";
 import ser_icon_3 from "@/assets/img/icon/service/service-icon-3.svg";
 import ser_icon_4 from "@/assets/img/icon/service/service-icon-4.svg";
 import { apiGet, type ApiLocale } from "@/lib/api";
-import { getSiteChrome, safe } from "@/lib/site";
+import { getSettings, getSiteChrome, safe } from "@/lib/site";
 import { mediaUrl } from "@/lib/media";
 import type { Activity, Collaboration, Paged, PostListItem, Stats } from "@/types/api";
+import { buildMetadata } from "@/lib/seo";
 
 export const revalidate = 60;
 
 type Props = { params: Promise<{ locale: string }> };
 
-// Basic metadata; Task 10 replaces it with full SEO.
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
-  const { settings } = await getSiteChrome(locale as ApiLocale);
-  return { title: settings.meta_title || settings.site_name, description: settings.meta_description || settings.tagline || undefined };
+  const settings = await getSettings(locale as ApiLocale);
+  return buildMetadata({
+    locale,
+    path: "",
+    title: settings.meta_title || settings.site_name,
+    description: settings.meta_description || settings.tagline,
+    image: settings.default_og_image,
+    siteName: settings.site_name,
+  });
 }
 
 const emptyStats: Stats = { members: 0, journals: 0, collaborations: 0, researches: 0, activities: 0 };

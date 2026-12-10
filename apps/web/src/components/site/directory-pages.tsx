@@ -5,6 +5,8 @@ import { apiGet, NotFoundError, type ApiLocale } from "@/lib/api";
 import { directories, loadDirectory, pageOf, type DirectoryKey, type Rec, type SearchParams } from "@/lib/directory";
 import DirectoryList from "./directory-list";
 import DirectoryDetail from "./directory-detail";
+import { buildMetadata, plainText } from "@/lib/seo";
+import { getSettings } from "@/lib/site";
 
 type ListProps = { params: Promise<{ locale: string }>; searchParams: Promise<SearchParams> };
 type DetailProps = { params: Promise<{ locale: string; slug: string }> };
@@ -12,7 +14,6 @@ type DetailProps = { params: Promise<{ locale: string; slug: string }> };
 /**
  * Page factories shared by the five directory resources (journals, researches, activities,
  * collaborations, members). Each route file re-exports `generateMetadata` and `Page`.
- * Task 10 replaces the basic metadata here.
  */
 export function directoryListPage(key: DirectoryKey) {
   const cfg = directories[key];
@@ -20,7 +21,8 @@ export function directoryListPage(key: DirectoryKey) {
     async generateMetadata({ params }: Pick<ListProps, "params">): Promise<Metadata> {
       const { locale } = await params;
       const t = await getTranslations({ locale, namespace: cfg.ns });
-      return { title: t("title") };
+      const settings = await getSettings(locale as ApiLocale);
+      return buildMetadata({ locale, path: `/${cfg.base}`, title: t("title"), image: settings.default_og_image, siteName: settings.site_name });
     },
     async Page({ params, searchParams }: ListProps) {
       const { locale } = await params;
@@ -46,8 +48,16 @@ export function directoryDetailPage(key: DirectoryKey) {
   return {
     async generateMetadata({ params }: DetailProps): Promise<Metadata> {
       const { locale, slug } = await params;
-      const item = await loadOne(key, locale, slug);
-      return { title: String(item[cfg.titleField] ?? "") };
+      const [item, settings] = await Promise.all([loadOne(key, locale, slug), getSettings(locale as ApiLocale)]);
+      const desc = item[cfg.descField];
+      return buildMetadata({
+        locale,
+        path: `/${cfg.base}/${slug}`,
+        title: String(item[cfg.titleField] ?? ""),
+        description: typeof desc === "string" ? plainText(desc) : undefined,
+        image: (item[cfg.imageField] as string | null | undefined) || settings.default_og_image,
+        siteName: settings.site_name,
+      });
     },
     async Page({ params }: DetailProps) {
       const { locale, slug } = await params;

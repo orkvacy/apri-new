@@ -148,8 +148,12 @@ func seed(d *sqlx.DB) error {
 		{`INSERT INTO posts (author_id, category_id, title, title_en, slug, excerpt, excerpt_en, content_html, content_html_en, is_featured, reading_time, status, published_at) VALUES
 		  (1,1,'Berita Terbit 1','Published News 1','berita-terbit-1','Ringkasan berita satu','Summary of news one','<p>Isi berita satu.</p>','<p>Content of news one.</p>',1,2,'published','2026-06-01 08:00:00'),
 		  (1,1,'Berita Terbit 2',NULL,'berita-terbit-2','Ringkasan berita dua',NULL,'<p>Isi berita dua.</p>',NULL,0,1,'published','2026-06-02 08:00:00'),
-		  (1,1,'Berita Draft',NULL,'berita-draft','Draft',NULL,'<p>Draft.</p>',NULL,0,1,'draft',NULL)`, nil},
+		  (1,1,'Berita Draft',NULL,'berita-draft','Draft',NULL,'<p>Draft.</p>',NULL,0,1,'draft',NULL),
+		  (1,1,'Berita Terjadwal',NULL,'berita-terjadwal','Terjadwal',NULL,'<p>Terjadwal.</p>',NULL,0,1,'published','2099-01-01 00:00:00')`, nil},
 		{`INSERT INTO post_tag (post_id, tag_id) VALUES (1,1),(2,1)`, nil},
+
+		// seo.spec: DB-managed redirect (/lama-uji -> /id/tentang, 301) handled by the web proxy.
+		{`INSERT INTO redirects (from_path, to_path, status_code, is_active) VALUES ('/lama-uji','/id/tentang',301,1)`, nil},
 	}
 	for _, s := range stmts {
 		if err := exec(s.q, s.args...); err != nil {

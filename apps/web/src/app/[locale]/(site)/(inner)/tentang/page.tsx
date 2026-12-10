@@ -6,18 +6,26 @@ import MissionArea from "@/components/mission/mission-area";
 import TeamArea from "@/components/team/team-area";
 import SafeHtml from "@/components/site/safe-html";
 import { apiGet, NotFoundError, type ApiLocale } from "@/lib/api";
-import { getSiteChrome, safe } from "@/lib/site";
+import { getSettings, getSiteChrome, safe } from "@/lib/site";
 import type { Member, Page, Paged, Stats } from "@/types/api";
+import { buildMetadata } from "@/lib/seo";
 
 export const revalidate = 60;
 
 type Props = { params: Promise<{ locale: string }> };
 
-// Basic metadata; Task 10 replaces it with full SEO.
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "about" });
-  return { title: t("title") };
+  const settings = await getSettings(locale as ApiLocale);
+  return buildMetadata({
+    locale,
+    path: "/tentang",
+    title: t("title"),
+    description: settings.about_summary || settings.tagline,
+    image: settings.default_og_image,
+    siteName: settings.site_name,
+  });
 }
 
 /** Optional editorial page with slug "tentang"; the about page works without it. */

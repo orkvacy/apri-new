@@ -7,6 +7,8 @@ import BlogDetailsRelatedBlogs from "@/components/blog/details/blog-details-rela
 import { apiGet, NotFoundError, type ApiLocale } from "@/lib/api";
 import { getNewsSidebar } from "@/lib/news";
 import type { Post } from "@/types/api";
+import { buildMetadata, plainText } from "@/lib/seo";
+import { getSettings } from "@/lib/site";
 
 type Props = { params: Promise<{ locale: string; slug: string }> };
 
@@ -19,11 +21,17 @@ async function loadPost(locale: string, slug: string): Promise<Post> {
   }
 }
 
-// Basic metadata; Task 10 replaces it with full SEO.
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale, slug } = await params;
-  const post = await loadPost(locale, slug);
-  return { title: post.meta_title || post.title, description: post.meta_description || post.excerpt || undefined };
+  const [post, settings] = await Promise.all([loadPost(locale, slug), getSettings(locale as ApiLocale)]);
+  return buildMetadata({
+    locale,
+    path: `/berita/${slug}`,
+    title: post.meta_title || post.title,
+    description: post.meta_description || post.excerpt || plainText(post.content_html),
+    image: post.featured_image || settings.default_og_image,
+    siteName: settings.site_name,
+  });
 }
 
 export default async function NewsDetailPage({ params }: Props) {
