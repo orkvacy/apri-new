@@ -255,3 +255,22 @@ func TestPublicListFieldDecoded(t *testing.T) {
 		t.Errorf("is_active = %#v", out.Data["is_active"])
 	}
 }
+
+func TestPublicListOmitsHTMLFields(t *testing.T) {
+	h, d := newEnv(t)
+	d.MustExec(`INSERT INTO authors (id,name,slug) VALUES (1,'P','p')`)
+	d.MustExec(`INSERT INTO posts (author_id,title,slug,content_html,status,published_at) VALUES (1,'A','a','<p>isi</p>','published',DATE_SUB(UTC_TIMESTAMP(), INTERVAL 1 DAY))`)
+	list := getList(t, h, "/api/public/posts")
+	if len(list.Data) != 1 {
+		t.Fatalf("list = %v", list.Data)
+	}
+	if _, ok := list.Data[0]["content_html"]; ok {
+		t.Error("list item has content_html")
+	}
+	if _, ok := list.Data[0]["excerpt"]; !ok {
+		t.Error("list item lacks excerpt")
+	}
+	if _, detail := getItem(t, h, "/api/public/posts/a", nil); detail.Data["content_html"] != "<p>isi</p>" {
+		t.Errorf("detail content_html = %v", detail.Data["content_html"])
+	}
+}

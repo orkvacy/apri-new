@@ -122,7 +122,7 @@ func (h *Handler) publicList(w http.ResponseWriter, r *http.Request) {
 		internalError(w, err)
 		return
 	}
-	items, err := publicItems(r.Context(), h.DB, res, recs, resolveLocale(q.Get("locale")))
+	items, err := publicItems(r.Context(), h.DB, res, recs, resolveLocale(q.Get("locale")), true)
 	if err != nil {
 		internalError(w, err)
 		return
@@ -148,7 +148,7 @@ func (h *Handler) publicDetail(w http.ResponseWriter, r *http.Request) {
 		internalError(w, err)
 		return
 	}
-	items, err := publicItems(r.Context(), h.DB, res, []record{rec}, resolveLocale(r.URL.Query().Get("locale")))
+	items, err := publicItems(r.Context(), h.DB, res, []record{rec}, resolveLocale(r.URL.Query().Get("locale")), false)
 	if err != nil {
 		internalError(w, err)
 		return

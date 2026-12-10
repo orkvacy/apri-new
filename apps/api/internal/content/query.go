@@ -427,8 +427,8 @@ func refsSummaries(ctx context.Context, db *sqlx.DB, f Field, ownerIDs []int64, 
 }
 
 // publicItems converts records into locale-resolved public items with refs
-// expanded.
-func publicItems(ctx context.Context, db *sqlx.DB, res Resource, recs []record, locale string) ([]map[string]any, error) {
+// expanded. List items (list=true) omit html fields; detail items keep them.
+func publicItems(ctx context.Context, db *sqlx.DB, res Resource, recs []record, locale string, list bool) ([]map[string]any, error) {
 	refMaps := map[string]map[int64]map[string]any{}
 	refsMaps := map[string]map[int64][]map[string]any{}
 	ids := recordIDs(recs)
@@ -466,6 +466,9 @@ func publicItems(ctx context.Context, db *sqlx.DB, res Resource, recs []record, 
 			item["slug"] = r["slug"]
 		}
 		for _, f := range res.Fields {
+			if list && f.Kind == KindHTML {
+				continue
+			}
 			switch f.Kind {
 			case KindRef:
 				var v any
