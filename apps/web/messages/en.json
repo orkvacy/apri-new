@@ -9,7 +9,8 @@
     "news": "News",
     "journals": "Journals",
     "contact": "Contact",
-    "faq": "FAQ"
+    "faq": "FAQ",
+    "openMenu": "Open menu"
   },
   "common": {
     "readMore": "Read more",
@@ -70,5 +71,12 @@
     "title": "Page not found",
     "body": "Sorry, we couldn't find the page you're looking for.",
     "backHome": "Back to Home"
+  },
+  "footer": {
+    "menu": "Menu",
+    "followUs": "Follow Us",
+    "callUs": "Call us",
+    "address": "Address",
+    "rights": "All rights reserved."
   }
 }

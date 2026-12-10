@@ -3,10 +3,12 @@ package db
 
 import (
 	"errors"
+	"fmt"
 	"strings"
 
 	"apri/api/migrations"
 
+	"github.com/go-sql-driver/mysql"
 	_ "github.com/go-sql-driver/mysql"
 	"github.com/golang-migrate/migrate/v4"
 	migmysql "github.com/golang-migrate/migrate/v4/database/mysql"
@@ -75,6 +77,19 @@ func MigrateDown(d *sqlx.DB) error {
 	}
 	if err := m.Down(); err != nil && !errors.Is(err, migrate.ErrNoChange) {
 		return err
+	}
+	return nil
+}
+
+// RequireTestDatabase refuses DSNs whose database name does not end in _test.
+// Use it before any destructive operation (drop/truncate) on a database.
+func RequireTestDatabase(dsn string) error {
+	cfg, err := mysql.ParseDSN(dsn)
+	if err != nil {
+		return fmt.Errorf("parse DSN: %w", err)
+	}
+	if !strings.HasSuffix(cfg.DBName, "_test") {
+		return fmt.Errorf("refusing to use database %q: name must end with _test", cfg.DBName)
 	}
 	return nil
 }

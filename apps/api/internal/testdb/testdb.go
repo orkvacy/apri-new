@@ -5,12 +5,10 @@ import (
 	"context"
 	"fmt"
 	"os"
-	"strings"
 	"testing"
 
 	"apri/api/internal/db"
 
-	"github.com/go-sql-driver/mysql"
 	"github.com/jmoiron/sqlx"
 )
 
@@ -60,12 +58,8 @@ func New(t *testing.T) *sqlx.DB {
 // checkTestDBName refuses DSNs whose database name does not end in _test,
 // since testdb.New drops every table.
 func checkTestDBName(dsn string) error {
-	cfg, err := mysql.ParseDSN(dsn)
-	if err != nil {
-		return fmt.Errorf("parse APRI_TEST_DSN: %w", err)
-	}
-	if !strings.HasSuffix(cfg.DBName, "_test") {
-		return fmt.Errorf("refusing to use database %q: name must end with _test", cfg.DBName)
+	if err := db.RequireTestDatabase(dsn); err != nil {
+		return fmt.Errorf("APRI_TEST_DSN: %w", err)
 	}
 	return nil
 }

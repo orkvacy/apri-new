@@ -3,8 +3,6 @@ import Image from "next/image";
 import { getTranslations } from "next-intl/server";
 import error_img from '@/assets/img/error/error.png';
 import { Link } from "@/i18n/navigation";
-import HeaderTwo from "@/components/header/header-two";
-import FooterSeven from "@/components/footer/footer-seven";
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getTranslations("notFound");
@@ -15,7 +13,6 @@ export default async function NotFound() {
     const t = await getTranslations("notFound");
     return (
         <>
-            <HeaderTwo inner={true} />
             <main>
                 <div className="tp-error-area pt-120 pb-120">
                     <div className="container">
@@ -37,7 +34,6 @@ export default async function NotFound() {
                     </div>
                 </div>
             </main>
-            <FooterSeven />
         </>
     );
 }

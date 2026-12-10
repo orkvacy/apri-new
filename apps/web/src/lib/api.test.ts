@@ -44,7 +44,7 @@ describe('apiGet', () => {
 
   it('throws ApiError with status and code on other errors', async () => {
     fetchMock.mockResolvedValue(json({ error: 'internal', message: 'boom' }, 500));
-    const err = await apiGet('/api/public/posts').catch((e) => e);
+    const err = (await apiGet('/api/public/posts').catch((e) => e)) as ApiError;
     expect(err).toBeInstanceOf(ApiError);
     expect(err.status).toBe(500);
     expect(err.code).toBe('internal');

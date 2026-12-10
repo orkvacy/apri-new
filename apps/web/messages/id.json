@@ -9,7 +9,8 @@
     "news": "Berita",
     "journals": "Jurnal",
     "contact": "Kontak",
-    "faq": "FAQ"
+    "faq": "FAQ",
+    "openMenu": "Buka menu"
   },
   "common": {
     "readMore": "Selengkapnya",
@@ -70,5 +71,12 @@
     "title": "Halaman tidak ditemukan",
     "body": "Maaf, halaman yang Anda cari tidak ditemukan.",
     "backHome": "Kembali ke Beranda"
+  },
+  "footer": {
+    "menu": "Menu",
+    "followUs": "Ikuti Kami",
+    "callUs": "Hubungi kami",
+    "address": "Alamat",
+    "rights": "Hak cipta dilindungi."
   }
 }

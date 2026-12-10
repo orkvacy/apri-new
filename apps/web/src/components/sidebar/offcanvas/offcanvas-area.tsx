@@ -1,25 +1,19 @@
-import Link from "next/link";
-import Image from "next/image";
-import logo from '@/assets/img/logo/logo-black.png';
-import { BehanceSvg, CloseThreeSvg, DribbleSvg, InstagramSvg, YoutubeTwoSvg } from "@/components/svg";
+import { Link } from "@/i18n/navigation";
+import { CloseThreeSvg } from "@/components/svg";
 import OffcanvasMenu from "./offcanvas-menu";
-import OffcanvasMenuTwo from "./offcanvas-menu-2";
-
-
-const galleryData = [
-   { link: "https://www.instagram.com/", src: "/assets/img/menu/offcanvas/offcanvas-1.jpg" },
-   { link: "https://www.instagram.com/", src: "/assets/img/menu/offcanvas/offcanvas-2.jpg" },
-   { link: "https://www.instagram.com/", src: "/assets/img/menu/offcanvas/offcanvas-3.jpg" },
-   { link: "https://www.instagram.com/", src: "/assets/img/menu/offcanvas/offcanvas-4.jpg" },
-];
+import SiteLogo from "@/components/site/site-logo";
+import SocialLinks from "@/components/site/social-links";
+import type { MenuItem, Settings } from "@/types/api";
 
 type IProps = {
    openOffCanvas: boolean;
    onHandleOffCanvas: () => void;
    offcanvas_cls?: string;
-   offcanvas_menu_2?: boolean;
+   menu: MenuItem[];
+   settings: Settings;
 }
-export default function OffcanvasArea({openOffCanvas,onHandleOffCanvas,offcanvas_cls,offcanvas_menu_2}:IProps) {
+export default function OffcanvasArea({ openOffCanvas, onHandleOffCanvas, offcanvas_cls = '', menu, settings }: IProps) {
+   const logo = settings.logo_alt_path ?? settings.logo_path;
    return (
       <>
          <div className={`offcanvas__area ${offcanvas_cls} ${openOffCanvas ? 'offcanvas-opened' : ''}`}>
@@ -33,64 +27,32 @@ export default function OffcanvasArea({openOffCanvas,onHandleOffCanvas,offcanvas
                   <div className="offcanvas__top mb-90 d-flex justify-content-between align-items-center">
                      <div className="offcanvas__logo tp-header-logo">
                         <Link href="/">
-                           <Image src={logo} alt="logo" style={{ height: 'auto' }} />
+                           <SiteLogo src={logo} alt={settings.site_name} />
                         </Link>
                      </div>
                   </div>
                   <div className="offcanvas-main">
                      <div className="offcanvas-content">
-                        <h3 className="offcanvas-title">Hello There!</h3>
-                        <p>Lorem ipsum dolor sit amet, consectetur <br /> adipiscing elit, </p>
+                        <h3 className="offcanvas-title">{settings.site_name}</h3>
+                        {settings.tagline && <p>{settings.tagline}</p>}
                      </div>
-                     
+
                      {/* mobile menu */}
-                     {offcanvas_menu_2 ? <OffcanvasMenuTwo /> : <OffcanvasMenu />}
+                     <OffcanvasMenu menu={menu} />
                      {/* mobile menu */}
 
-                     <div className="offcanvas-gallery">
-                        <div className="row gx-2">
-                           {galleryData.map((item, index) => (
-                              <div className="col-md-3 col-3" key={index}>
-                                 <div className="offcanvas-gallery-img fix">
-                                    <a href={item.link} target="_blank">
-                                       <Image src={item.src} alt={`gallery-${index}`} width={87} height={87} />
-                                    </a>
-                                 </div>
-                              </div>
-                           ))}
+                     {(settings.contact_phone || settings.contact_email || settings.address) && (
+                        <div className="offcanvas-contact">
+                           <ul>
+                              {settings.contact_phone && <li><a href={`tel:${settings.contact_phone.replace(/[^\d+]/g, '')}`}>{settings.contact_phone}</a></li>}
+                              {settings.contact_email && <li><a href={`mailto:${settings.contact_email}`}>{settings.contact_email}</a></li>}
+                              {settings.address && <li><span>{settings.address}</span></li>}
+                           </ul>
                         </div>
-                     </div>
-                     <div className="offcanvas-contact">
-                        <h3 className="offcanvas-title sm">Information</h3>
-                        <ul>
-                           <li><a href="tel:1245654">+ 4 20 7700 1007</a></li>
-                           <li><a href="mailto:hello@acadia.com">hello@acadia.com</a></li>
-                           <li><a href="#">Avenue de Roma 158b, Lisboa</a></li>
-                        </ul>
-                     </div>
+                     )}
                      <div className="offcanvas-social">
-                        <h3 className="offcanvas-title sm">Follow Us</h3>
                         <ul>
-                           <li>
-                              <a href="#">
-                                 <InstagramSvg />
-                              </a>
-                           </li>
-                           <li>
-                              <a href="#">
-                                 <DribbleSvg />
-                              </a>
-                           </li>
-                           <li>
-                              <a href="#">
-                                 <BehanceSvg />
-                              </a>
-                           </li>
-                           <li>
-                              <a href="#">
-                                 <YoutubeTwoSvg />
-                              </a>
-                           </li>
+                           <SocialLinks links={settings.social_links} wrap="li" />
                         </ul>
                      </div>
                   </div>

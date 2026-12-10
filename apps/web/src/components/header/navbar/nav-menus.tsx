@@ -1,57 +1,34 @@
 import React from "react";
-import Link from "next/link";
-import menu_data from "@/data/menu-data";
-import NavPagesDropdown from "./dropdown/nav-pages-dropdown";
-import NavHomeDropdown from "./dropdown/nav-home-dropdown";
-import NavSmMegaMenus from "./dropdown/nav-sm-mega-menus";
+import MenuLink from "@/components/site/menu-link";
+import type { MenuItem } from "@/types/api";
 
-// prop type 
-type IProps = {
-  sm_mega_title?: string;
+type IProps = { menu: MenuItem[] };
+
+function SubMenu({ items }: { items: MenuItem[] }) {
+  return (
+    <ul className="tp-submenu">
+      {items.map((it, i) => (
+        <li key={`${it.url}-${i}`} className={it.children.length ? "has-dropdown" : ""}>
+          <MenuLink item={it} />
+          {it.children.length > 0 && <SubMenu items={it.children} />}
+        </li>
+      ))}
+    </ul>
+  );
 }
 
-export default function NavMenus({sm_mega_title}: IProps) {
+/** Desktop main menu rendered from the API menu (Acadia markup/classes). */
+export default function NavMenus({ menu }: IProps) {
   return (
     <nav className="tp-main-menu-content">
       <ul>
-        {menu_data.map((menu) => (
+        {menu.map((it, i) => (
           <li
-            key={menu.id}
-            className={`has-dropdown ${
-              menu.home_dropdown || menu.pages_dropdown ? "tp-static" : ""
-            }`}
+            key={`${it.url}-${i}`}
+            className={it.children.length ? "has-dropdown" : ""}
           >
-            <Link href={menu.link}>
-              {menu.sm_mega_menus && sm_mega_title ? sm_mega_title : menu.title}
-            </Link>
-
-            {menu.home_dropdown && (
-              <div className="tp-megamenu-main tp-megamenu-container">
-                <NavHomeDropdown home_dropdown={menu.home_dropdown} />
-              </div>
-            )}
-
-            {menu.sm_mega_menus && (
-              <div className="tp-megamenu-main tp-megamenu-small">
-                <NavSmMegaMenus dropdown_menus={menu.sm_mega_menus} />
-              </div>
-            )}
-
-            {menu.pages_dropdown && (
-              <div className="tp-megamenu-main tp-megamenu-fullwidth">
-                <NavPagesDropdown pages_dropdown={menu.pages_dropdown} />
-              </div>
-            )}
-
-            {menu.dropdown_menus && (
-              <ul className="tp-submenu">
-                {menu.dropdown_menus.map((dm) => (
-                  <li key={dm.id}>
-                    <Link href={dm.link}>{dm.title}</Link>
-                  </li>
-                ))}
-              </ul>
-            )}
+            <MenuLink item={it} />
+            {it.children.length > 0 && <SubMenu items={it.children} />}
           </li>
         ))}
       </ul>

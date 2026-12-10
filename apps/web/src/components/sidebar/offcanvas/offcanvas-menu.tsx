@@ -1,86 +1,53 @@
-import Link from "next/link";
-import menu_data from "@/data/menu-data";
+"use client";
 import { useState } from "react";
-import NavPagesDropdown from "@/components/header/navbar/dropdown/nav-pages-dropdown";
-import NavHomeDropdown from "@/components/header/navbar/dropdown/nav-home-dropdown";
+import MenuLink from "@/components/site/menu-link";
+import type { MenuItem } from "@/types/api";
 
+type IProps = { menu: MenuItem[] };
 
-export default function OffcanvasMenu() {
-  const [navTitle, setNavTitle] = useState("");
-  //openMobileMenu
-  const openMobileMenu = (menu: string) => {
-    if (navTitle === menu) {
-      setNavTitle("");
-    } else {
-      setNavTitle(menu);
-    }
-  };
+/** Mobile menu: same API menu as the desktop navigation. */
+export default function OffcanvasMenu({ menu }: IProps) {
+  const [open, setOpen] = useState<string>("");
+  const toggle = (key: string) => setOpen(open === key ? "" : key);
   return (
     <div className="tp-main-menu-mobile d-xl-none">
       <nav className="tp-main-menu-content">
-
-
         <ul className="dropdown-opened">
-          {menu_data.map((menu) => (
-            <li key={menu.id} className={`has-dropdown ${menu.home_dropdown || menu.pages_dropdown ? "tp-static" : ""} ${navTitle === menu.title ? "dropdown-opened expanded" : ""}`}>
-              <Link href={menu.link} className={`${menu.home_dropdown || menu.pages_dropdown ? "tp-static" : ""}`}>
-                {menu.title} <button onClick={() => openMobileMenu(menu.title)} className={`dropdown-toggle-btn ${navTitle === menu.title ? "dropdown-opened" : ""}`}></button>
-              </Link>
-
-              {menu.home_dropdown && (
-                <div className="tp-megamenu-main" style={{ display: navTitle === menu.title ? "block" : "none" }}>
-                  <NavHomeDropdown home_dropdown={menu.home_dropdown} />
-                </div>
-              )}
-
-              {menu.sm_mega_menus && (
-                <div className="tp-megamenu-main" style={{ display: navTitle === menu.title ? "block" : "none" }}>
-                  <div className="megamenu-demo-small p-relative">
-                    <div className="tp-megamenu-small-content">
-                      <div className="row tp-gx-50">
-                        <div className="col-xl-6">
-                          <div className="tp-megamenu-list">
-                            {menu.sm_mega_menus.slice(0, 4).map((dm) => (
-                              <Link key={dm.id} href={dm.link}>
-                                {dm.title}
-                              </Link>
-                            ))}
-                          </div>
-                        </div>
-                        <div className="col-xl-6">
-                          <div className="tp-megamenu-list">
-                            {menu.sm_mega_menus.slice(4).map((dm) => (
-                              <Link key={dm.id} href={dm.link}>
-                                {dm.title}
-                              </Link>
-                            ))}
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {menu.pages_dropdown && (
-                <div className="tp-megamenu-main" style={{ display: navTitle === menu.title ? "block" : "none" }}>
-                  <NavPagesDropdown pages_dropdown={menu.pages_dropdown} />
-                </div>
-              )}
-
-              {menu.dropdown_menus && (
-                <ul className="tp-submenu" style={{ display: navTitle === menu.title ? "block" : "none" }}>
-                  {menu.dropdown_menus.map((dm) => (
-                    <li key={dm.id}>
-                      <Link href={dm.link}>{dm.title}</Link>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </li>
-          ))}
+          {menu.map((it, i) => {
+            const key = `${it.url}-${i}`;
+            const hasChildren = it.children.length > 0;
+            const isOpen = open === key;
+            return (
+              <li
+                key={key}
+                className={`${hasChildren ? "has-dropdown" : ""} ${isOpen ? "dropdown-opened expanded" : ""}`}
+              >
+                <MenuLink item={it}>
+                  {it.label}
+                </MenuLink>
+                {hasChildren && (
+                  <>
+                    <button
+                      type="button"
+                      aria-label={it.label}
+                      aria-expanded={isOpen}
+                      onClick={() => toggle(key)}
+                      className={`dropdown-toggle-btn ${isOpen ? "dropdown-opened" : ""}`}
+                    ></button>
+                    <ul className="tp-submenu" style={{ display: isOpen ? "block" : "none" }}>
+                      {it.children.map((c, j) => (
+                        <li key={`${c.url}-${j}`}>
+                          <MenuLink item={c} />
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+              </li>
+            );
+          })}
         </ul>
       </nav>
     </div>
-  )
+  );
 }
