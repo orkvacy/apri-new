@@ -155,7 +155,7 @@
     &-year{
         &-bg{
             margin-top: -80px;
-            background: linear-gradient(#9B030C, #B1040E);
+            background: linear-gradient(#1F6B34, #277A3E);
             @media #{$sm,$xs} {
                 padding-top: 140px;
             }
@@ -512,7 +512,7 @@
                 margin-right: 10px;
                 border: 1px solid rgba(22, 22, 19, 0.10);
                 & svg{
-                    color: #B1040E;
+                    color: #277A3E;
                 }
             }
         }
@@ -583,7 +583,7 @@
         }
         & button {
             display: inline-block;
-            color: #B1040E;
+            color: #277A3E;
             border-radius: 100px;
             background: #E8C4C2;
             height: 50px;
@@ -596,7 +596,7 @@
                 transform: translateX(2px);
             }
             &:hover {
-                background-color: #B1040E;
+                background-color: #277A3E;
                 color: var(--tp-common-white);
             }
         }

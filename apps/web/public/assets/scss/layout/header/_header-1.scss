@@ -576,7 +576,7 @@
                         color: #161613;
                         font-size: 12px;
                         font-weight: 500;
-                        border: 2px solid #B1040E;
+                        border: 2px solid #277A3E;
                         background-color: var(--tp-common-white);
                     }
                     & span{
@@ -839,7 +839,7 @@
                             & i{
                                 border: 2px solid #c7c7c4;
                                 color: var(--tp-common-white);
-                                background-color: #b1040e;
+                                background-color: #277A3E;
                             }
                         }
                     }
@@ -847,7 +847,7 @@
                         & a{
                             @include tp-transition();
                             color: var(--tp-common-white);
-                            background-color: #B1040E;
+                            background-color: #277A3E;
                             &:hover{
                                 color: var(--tp-common-white);
                                 background-color: #880824;

@@ -133,15 +133,15 @@
             }
             & input{
               &:focus{
-                border-color: rgba(171, 12, 47, 0.4901960784);
-                box-shadow: 0px 1px 2px 0px rgba(65, 95, 251, 0.06), 0px 4px 10px 0px rgba(65, 95, 251, 0.06), 0px 0px 0px 3px rgba(171, 12, 47, 0.2);
+                border-color: rgba(47, 142, 74, 0.4901960784);
+                box-shadow: 0px 1px 2px 0px rgba(65, 95, 251, 0.06), 0px 4px 10px 0px rgba(65, 95, 251, 0.06), 0px 0px 0px 3px rgba(47, 142, 74, 0.2);
               }
             }
             & textarea{
               height: 140px;
               &:focus{
-                border-color: rgba(171, 12, 47, 0.4901960784);
-                box-shadow: 0px 1px 2px 0px rgba(65, 95, 251, 0.06), 0px 4px 10px 0px rgba(65, 95, 251, 0.06), 0px 0px 0px 3px rgba(171, 12, 47, 0.2);
+                border-color: rgba(47, 142, 74, 0.4901960784);
+                box-shadow: 0px 1px 2px 0px rgba(65, 95, 251, 0.06), 0px 4px 10px 0px rgba(65, 95, 251, 0.06), 0px 0px 0px 3px rgba(47, 142, 74, 0.2);
               }
             }
           }
@@ -460,8 +460,8 @@
       background: var(--tp-common-white);
       box-shadow: 0px 1px 4px 0px rgba(48, 54, 81, 0.06) inset, 0px 1px 1px 0px rgba(48, 54, 81, 0.06);
       &:focus{
-        border-color: rgba(171, 12, 47, 0.4901960784);
-        box-shadow: 0px 1px 2px 0px rgba(65, 95, 251, 0.06), 0px 4px 10px 0px rgba(65, 95, 251, 0.06), 0px 0px 0px 3px rgba(171, 12, 47, 0.2);
+        border-color: rgba(47, 142, 74, 0.4901960784);
+        box-shadow: 0px 1px 2px 0px rgba(65, 95, 251, 0.06), 0px 4px 10px 0px rgba(65, 95, 251, 0.06), 0px 0px 0px 3px rgba(47, 142, 74, 0.2);
       }
       &::after{
         color: #686A6D;

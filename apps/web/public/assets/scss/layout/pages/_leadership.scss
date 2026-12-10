@@ -30,8 +30,8 @@
           background: var(--tp-common-white);
           box-shadow: 0px 1px 4px 0px rgba(48, 54, 81, 0.06) inset, 0px 1px 1px 0px rgba(48, 54, 81, 0.06);
           &:focus{
-            border-color: rgba(171, 12, 47, 0.4901960784);
-            box-shadow: 0px 1px 2px 0px rgba(65, 95, 251, 0.06), 0px 4px 10px 0px rgba(65, 95, 251, 0.06), 0px 0px 0px 3px rgba(171, 12, 47, 0.2);
+            border-color: rgba(47, 142, 74, 0.4901960784);
+            box-shadow: 0px 1px 2px 0px rgba(65, 95, 251, 0.06), 0px 4px 10px 0px rgba(65, 95, 251, 0.06), 0px 0px 0px 3px rgba(47, 142, 74, 0.2);
           }
           @media #{$xl} {
             width: 370px;
@@ -118,11 +118,11 @@
         width: 100%;
         border-radius: 10px;
         @include tp-transition();
-        background: linear-gradient(180deg, rgba(196, 18, 48, 0.00) 38.02%, #C41230 100%);
+        background: linear-gradient(180deg, rgba(54, 161, 84, 0.00) 38.02%, #36A154 100%);
       }
       &.instructor{
         &::after{
-          background: linear-gradient(180deg, rgba(196, 18, 48, 0) 38.02%, var(--tp-dashboard-primary) 100%);
+          background: linear-gradient(180deg, rgba(54, 161, 84, 0) 38.02%, var(--tp-dashboard-primary) 100%);
         }
       }
     }
@@ -196,7 +196,7 @@
       letter-spacing: -0.48px;
       & a{
         &:hover{
-          color: #C41230;
+          color: #36A154;
         }
       }
       &.instructor{
