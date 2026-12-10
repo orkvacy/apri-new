@@ -5,10 +5,8 @@ import (
 	"net/http"
 
 	"apri/api/internal/config"
+	"apri/api/internal/db"
 	"apri/api/internal/server"
-
-	_ "github.com/go-sql-driver/mysql"
-	"github.com/jmoiron/sqlx"
 )
 
 func main() {
@@ -19,12 +17,12 @@ func main() {
 
 	deps := server.Deps{Cfg: cfg}
 	if cfg.DatabaseDSN != "" {
-		db, err := sqlx.Connect("mysql", cfg.DatabaseDSN)
+		conn, err := db.Open(cfg.DatabaseDSN)
 		if err != nil {
 			log.Fatalf("database: %v", err)
 		}
-		defer db.Close()
-		deps.DB = db
+		defer conn.Close()
+		deps.DB = conn
 	}
 
 	log.Printf("listening on %s (%s)", cfg.HTTPAddr, cfg.AppEnv)

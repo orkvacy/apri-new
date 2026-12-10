@@ -1,6 +1,9 @@
 package config
 
-import "os"
+import (
+	"os"
+	"strconv"
+)
 
 // Config holds runtime settings loaded from environment variables.
 type Config struct {
@@ -13,6 +16,9 @@ type Config struct {
 	LegacyDSN        string
 	LegacyStorageDir string
 	LegacyBaseURL    string
+	// TrustProxy enables X-Forwarded-For/X-Real-IP handling (env TRUST_PROXY).
+	// Enable only behind a reverse proxy that overwrites those headers.
+	TrustProxy bool
 }
 
 func getenv(key, def string) string {
@@ -24,6 +30,7 @@ func getenv(key, def string) string {
 
 // Load reads configuration from the environment, applying defaults.
 func Load() (Config, error) {
+	trustProxy, _ := strconv.ParseBool(os.Getenv("TRUST_PROXY"))
 	return Config{
 		AppEnv:           getenv("APP_ENV", "development"),
 		HTTPAddr:         getenv("HTTP_ADDR", ":8080"),
@@ -34,5 +41,6 @@ func Load() (Config, error) {
 		LegacyDSN:        os.Getenv("LEGACY_DSN"),
 		LegacyStorageDir: os.Getenv("LEGACY_STORAGE_DIR"),
 		LegacyBaseURL:    os.Getenv("LEGACY_BASE_URL"),
+		TrustProxy:       trustProxy,
 	}, nil
 }
