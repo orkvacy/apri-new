@@ -1,0 +1,22 @@
+[Unit]
+Description=APRI Web (Next.js)
+After=network.target apri-api.service
+Wants=apri-api.service
+
+[Service]
+Type=simple
+User=apri
+Group=apri
+WorkingDirectory=/opt/apri/apps/web
+EnvironmentFile=/etc/apri/web.env
+# Jalankan setelah `npm ci && npm run build` di /opt/apri/apps/web
+ExecStart=/opt/apri/apps/web/node_modules/.bin/next start -H 127.0.0.1 -p 3000
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=full
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
