@@ -89,3 +89,14 @@ func TestTablesUseUnicodeCI(t *testing.T) {
 		}
 	}
 }
+
+func TestOpenSessionTimeZoneUTC(t *testing.T) {
+	d := testdb.New(t)
+	var tz string
+	if err := d.Get(&tz, "SELECT @@session.time_zone"); err != nil {
+		t.Fatal(err)
+	}
+	if tz != "+00:00" {
+		t.Fatalf("session time_zone = %q, want +00:00", tz)
+	}
+}

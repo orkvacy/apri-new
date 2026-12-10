@@ -14,14 +14,15 @@ import (
 	"github.com/jmoiron/sqlx"
 )
 
-// Open connects to MySQL, appending parseTime, charset, loc and
+// Open connects to MySQL, appending parseTime, charset, loc, time_zone (session
+// UTC so CURRENT_TIMESTAMP matches loc=UTC) and
 // multiStatements (needed by migrations) when absent.
 func Open(dsn string) (*sqlx.DB, error) {
 	sep := "?"
 	if strings.Contains(dsn, "?") {
 		sep = "&"
 	}
-	for _, p := range []string{"parseTime=true", "charset=utf8mb4", "loc=UTC", "multiStatements=true"} {
+	for _, p := range []string{"parseTime=true", "charset=utf8mb4", "loc=UTC", "time_zone=%27%2B00%3A00%27", "multiStatements=true"} {
 		key := p[:strings.Index(p, "=")+1]
 		if !strings.Contains(dsn, key) {
 			dsn += sep + p
