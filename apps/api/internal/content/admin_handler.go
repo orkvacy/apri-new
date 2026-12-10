@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"apri/api/internal/auth"
 	"apri/api/internal/httpx"
@@ -191,6 +192,46 @@ func writeDBError(w http.ResponseWriter, err error) {
 	internalError(w, err)
 }
 
+
+// autoPublish makes a published row of a VisPublished resource visible: when the
+// resulting status is "published" and published_at is empty, it is set to now (UTC).
+func autoPublish(res Resource, in *input, current record) {
+	if res.Visibility != VisPublished {
+		return
+	}
+	if _, ok := res.Field("status"); !ok {
+		return
+	}
+	if _, ok := res.Field("published_at"); !ok {
+		return
+	}
+	status, pub := any(nil), any(nil)
+	if current != nil {
+		status, pub = current["status"], current["published_at"]
+	}
+	if v, ok := in.value("status"); ok {
+		status = v
+	}
+	if v, ok := in.value("published_at"); ok {
+		pub = v
+		for i, c := range in.cols {
+			if c == "published_at" && v == nil {
+				in.cols = append(in.cols[:i], in.cols[i+1:]...)
+				in.vals = append(in.vals[:i], in.vals[i+1:]...)
+				break
+			}
+		}
+	}
+	if st, _ := status.(string); st != "published" {
+		return
+	}
+	if pub == nil {
+		in.set("published_at", time.Now().UTC())
+	} else if str, ok := pub.(string); ok && str == "" {
+		in.set("published_at", time.Now().UTC())
+	}
+}
+
 func (h *Handler) adminCreate(w http.ResponseWriter, r *http.Request) {
 	res, ok := adminResource(w, r)
 	if !ok {
@@ -210,6 +251,7 @@ func (h *Handler) adminCreate(w http.ResponseWriter, r *http.Request) {
 		httpx.ValidationError(w, errs)
 		return
 	}
+	autoPublish(res, in, nil)
 	tx, err := h.DB.BeginTxx(ctx, nil)
 	if err != nil {
 		internalError(w, err)
@@ -285,6 +327,7 @@ func (h *Handler) adminUpdate(w http.ResponseWriter, r *http.Request) {
 		httpx.ValidationError(w, errs)
 		return
 	}
+	autoPublish(res, in, current)
 	tx, err := h.DB.BeginTxx(ctx, nil)
 	if err != nil {
 		internalError(w, err)

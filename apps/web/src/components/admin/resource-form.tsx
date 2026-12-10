@@ -127,6 +127,9 @@ export function ResourceForm({ schema, value }: { schema: AdminResource; value?:
             ) : (
               <FieldInput field={f} name={f.name} value={values[f.name]} onChange={(v) => set(f.name, v)} error={errors[f.name]} excludeId={itemId} />
             )}
+            {schema.name !== 'settings' && f.name === 'published_at' && (
+              <div className="form-text" data-hint="published_at">Kosongkan untuk terbit sekarang</div>
+            )}
           </div>
         );
       })}

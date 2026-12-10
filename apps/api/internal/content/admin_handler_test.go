@@ -265,3 +265,45 @@ func TestAdminRedirectValidation(t *testing.T) {
 		t.Errorf("valid = %d %s", rec.Code, rec.Body)
 	}
 }
+
+func TestAdminAutoPublishedAt(t *testing.T) {
+	h, d := newEnv(t)
+	c, _ := authtest.AdminCookie(t, d)
+	d.MustExec(`INSERT INTO authors (id,name,slug) VALUES (1,'Penulis','penulis')`)
+
+	// create published without published_at -> publicly visible
+	rec := request(h, "POST", "/api/admin/posts", `{"title":"Langsung","author_id":1,"status":"published"}`, c)
+	if rec.Code != 201 {
+		t.Fatalf("create: %d %s", rec.Code, rec.Body)
+	}
+	pub := request(h, "GET", "/api/public/posts", "", nil)
+	if !strings.Contains(pub.Body.String(), "Langsung") {
+		t.Fatalf("published post without date not visible: %s", pub.Body)
+	}
+
+	// draft -> published via partial update sets published_at
+	rec = request(h, "POST", "/api/admin/posts", `{"title":"Draf","author_id":1}`, c)
+	var created itemResp
+	_ = json.Unmarshal(rec.Body.Bytes(), &created)
+	path := "/api/admin/posts/" + jsonNum(int64(created.Data["id"].(float64)))
+	if created.Data["published_at"] != nil {
+		t.Fatalf("draft got published_at: %v", created.Data["published_at"])
+	}
+	rec = request(h, "PUT", path, `{"status":"published"}`, c)
+	var upd itemResp
+	_ = json.Unmarshal(rec.Body.Bytes(), &upd)
+	if rec.Code != 200 || upd.Data["published_at"] == nil {
+		t.Fatalf("update: %d %s", rec.Code, rec.Body)
+	}
+
+	// explicit future date is kept
+	rec = request(h, "POST", "/api/admin/posts", `{"title":"Nanti","author_id":1,"status":"published","published_at":"2999-01-01T00:00:00Z"}`, c)
+	var fut itemResp
+	_ = json.Unmarshal(rec.Body.Bytes(), &fut)
+	if s, _ := fut.Data["published_at"].(string); !strings.HasPrefix(s, "2999-01-01") {
+		t.Fatalf("future date lost: %s", rec.Body)
+	}
+	if strings.Contains(request(h, "GET", "/api/public/posts", "", nil).Body.String(), "Nanti") {
+		t.Fatal("future post is visible")
+	}
+}
