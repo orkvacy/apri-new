@@ -7,7 +7,9 @@
     "build": "next build",
     "start": "next start",
     "clean": "rm -rf node_modules package-lock.json yarn.lock",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:e2e": "echo \"e2e tests are added in a later task\""
   },
   "dependencies": {
     "@fullcalendar/core": "^6.1.19",
@@ -19,6 +21,7 @@
     "apexcharts": "^5.3.6",
     "bootstrap": "^5.3.8",
     "next": "16.0.3",
+    "next-intl": "^4.17.2",
     "react": "19.2.0",
     "react-apexcharts": "^1.8.0",
     "react-bootstrap": "^2.10.10",
@@ -45,7 +48,8 @@
     "@types/react-slick": "^0.23.13",
     "eslint": "^9",
     "eslint-config-next": "16.0.3",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^5.1.2"
   },
   "resolutions": {
     "@types/react": "19.2.6",

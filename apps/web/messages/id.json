@@ -1,0 +1,74 @@
+{
+  "nav": {
+    "home": "Beranda",
+    "about": "Tentang",
+    "members": "Anggota",
+    "collaborations": "Kerja Sama",
+    "researches": "Penelitian",
+    "activities": "Aktivitas",
+    "news": "Berita",
+    "journals": "Jurnal",
+    "contact": "Kontak",
+    "faq": "FAQ"
+  },
+  "common": {
+    "readMore": "Selengkapnya",
+    "search": "Cari",
+    "previous": "Sebelumnya",
+    "next": "Berikutnya",
+    "noResults": "Data tidak ditemukan"
+  },
+  "home": {
+    "heroCta": "Pelajari Lebih Lanjut",
+    "latestNews": "Berita Terbaru",
+    "statsTitle": "APRI dalam Angka"
+  },
+  "journals": {
+    "title": "Jurnal Anggota",
+    "visit": "Kunjungi Jurnal",
+    "accreditation": "Akreditasi"
+  },
+  "researches": {
+    "title": "Penelitian",
+    "leadResearcher": "Peneliti Utama",
+    "year": "Tahun"
+  },
+  "activities": {
+    "title": "Aktivitas",
+    "date": "Tanggal",
+    "location": "Lokasi"
+  },
+  "collaborations": {
+    "title": "Kerja Sama",
+    "partner": "Mitra",
+    "period": "Periode"
+  },
+  "members": {
+    "title": "Anggota",
+    "institution": "Institusi",
+    "expertise": "Bidang Keahlian"
+  },
+  "news": {
+    "title": "Berita",
+    "relatedPosts": "Berita Terkait",
+    "by": "Oleh",
+    "minutesRead": "{count} menit baca"
+  },
+  "contact": {
+    "title": "Hubungi Kami",
+    "name": "Nama",
+    "email": "Email",
+    "subject": "Subjek",
+    "message": "Pesan",
+    "send": "Kirim Pesan",
+    "success": "Pesan Anda telah terkirim."
+  },
+  "faq": {
+    "title": "Pertanyaan yang Sering Diajukan"
+  },
+  "notFound": {
+    "title": "Halaman tidak ditemukan",
+    "body": "Maaf, halaman yang Anda cari tidak ditemukan.",
+    "backHome": "Kembali ke Beranda"
+  }
+}

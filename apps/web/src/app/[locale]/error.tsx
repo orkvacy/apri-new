@@ -1,5 +1,5 @@
 'use client'
-import errorImg from '../../public/assets/img/error/bug_fix.jpg';
+import errorImg from '@/assets/img/error/bug_fix.jpg';
 import { useEffect } from "react";
 import Image from 'next/image';
 

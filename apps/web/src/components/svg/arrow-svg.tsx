@@ -102,15 +102,15 @@ export function DownArrowThree() {
     >
       <path
         d="M20 113C14.4726 113 9.99998 117.473 9.99998 123"
-        stroke="#B1040E"
+        stroke="#277A3E"
         strokeMiterlimit="10"
       />
       <path
         d="M10 123C10 117.473 5.52736 113 -1.96429e-05 113"
-        stroke="#B1040E"
+        stroke="#277A3E"
         strokeMiterlimit="10"
       />
-      <rect x="9.5" width="1" height="120" fill="#B1040E" />
+      <rect x="9.5" width="1" height="120" fill="#277A3E" />
     </svg>
   );
 }
@@ -173,14 +173,14 @@ export function RightSmArrowThree() {
     >
       <path
         d="M1 6H11"
-        stroke="#AB0C2F"
+        stroke="#2F8E4A"
         strokeWidth="2"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
       <path
         d="M6 1L11 6L6 11"
-        stroke="#AB0C2F"
+        stroke="#2F8E4A"
         strokeWidth="2"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -328,7 +328,7 @@ export function RightArrowFive() {
   );
 }
 
-export function RightArrowSix({ clr = "#AB0C2F" }: { clr?: string }) {
+export function RightArrowSix({ clr = "#2F8E4A" }: { clr?: string }) {
   return (
     <svg
       width="16"

@@ -1,0 +1,74 @@
+{
+  "nav": {
+    "home": "Home",
+    "about": "About",
+    "members": "Members",
+    "collaborations": "Collaborations",
+    "researches": "Research",
+    "activities": "Activities",
+    "news": "News",
+    "journals": "Journals",
+    "contact": "Contact",
+    "faq": "FAQ"
+  },
+  "common": {
+    "readMore": "Read more",
+    "search": "Search",
+    "previous": "Previous",
+    "next": "Next",
+    "noResults": "No results found"
+  },
+  "home": {
+    "heroCta": "Learn More",
+    "latestNews": "Latest News",
+    "statsTitle": "APRI in Numbers"
+  },
+  "journals": {
+    "title": "Member Journals",
+    "visit": "Visit Journal",
+    "accreditation": "Accreditation"
+  },
+  "researches": {
+    "title": "Research",
+    "leadResearcher": "Lead Researcher",
+    "year": "Year"
+  },
+  "activities": {
+    "title": "Activities",
+    "date": "Date",
+    "location": "Location"
+  },
+  "collaborations": {
+    "title": "Collaborations",
+    "partner": "Partner",
+    "period": "Period"
+  },
+  "members": {
+    "title": "Members",
+    "institution": "Institution",
+    "expertise": "Area of Expertise"
+  },
+  "news": {
+    "title": "News",
+    "relatedPosts": "Related Posts",
+    "by": "By",
+    "minutesRead": "{count} min read"
+  },
+  "contact": {
+    "title": "Contact Us",
+    "name": "Name",
+    "email": "Email",
+    "subject": "Subject",
+    "message": "Message",
+    "send": "Send Message",
+    "success": "Your message has been sent."
+  },
+  "faq": {
+    "title": "Frequently Asked Questions"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "body": "Sorry, we couldn't find the page you're looking for.",
+    "backHome": "Back to Home"
+  }
+}

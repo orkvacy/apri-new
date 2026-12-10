@@ -1,7 +1,11 @@
 import { Outfit, Jost, Crimson_Pro } from 'next/font/google';
 import type { Metadata } from "next";
 import "swiper/css/bundle";
-import "./globals.scss";
+import "../globals.scss";
+import { notFound } from "next/navigation";
+import { hasLocale, NextIntlClientProvider } from "next-intl";
+import { setRequestLocale } from "next-intl/server";
+import { routing } from "@/i18n/routing";
 import { VideoProvider } from '@/provider/VideoProvider';
 
 const outfit_bold = Outfit({
@@ -32,21 +36,33 @@ const crismon_secondary = Crimson_Pro({
 
 
 export const metadata: Metadata = {
-  title: "Acadia - University & Online Course Next js Template",
-  description: "Acadia – template is perfect for a variety of educational needs, including e-Learning, Course Schools, Online Schools, Kindergartens, Classic LMS setups, University Status pages, Instructor Portfolios, Language Academies, Gym Coaching, Online Courses, Single Courses, marketplaces, University Classics, Elegant Homepages, Technology-focused Homepages, and more",
+  title: "APRI",
+  description: "Asosiasi Peneliti dan Pengelola Jurnal Indonesia",
 };
 
-export default function RootLayout({
+export function generateStaticParams() {
+  return routing.locales.map((locale) => ({ locale }));
+}
+
+export default async function RootLayout({
   children,
+  params,
 }: Readonly<{
   children: React.ReactNode;
+  params: Promise<{ locale: string }>;
 }>) {
+  const { locale } = await params;
+  if (!hasLocale(routing.locales, locale)) notFound();
+  setRequestLocale(locale);
+
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang={locale} suppressHydrationWarning>
       <body className={`${outfit_bold.variable} ${outfit_heading.variable} ${outfit_p.variable} ${jost_primary.variable} ${crismon_secondary.variable}`}>
-        <VideoProvider>
-          {children}
-        </VideoProvider>
+        <NextIntlClientProvider>
+          <VideoProvider>
+            {children}
+          </VideoProvider>
+        </NextIntlClientProvider>
       </body>
     </html>
   );
