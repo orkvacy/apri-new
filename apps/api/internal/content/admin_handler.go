@@ -212,23 +212,21 @@ func autoPublish(res Resource, in *input, current record) {
 	if v, ok := in.value("status"); ok {
 		status = v
 	}
-	if v, ok := in.value("published_at"); ok {
-		pub = v
-		for i, c := range in.cols {
-			if c == "published_at" && v == nil {
-				in.cols = append(in.cols[:i], in.cols[i+1:]...)
-				in.vals = append(in.vals[:i], in.vals[i+1:]...)
-				break
-			}
+	pubIdx := -1
+	for i, c := range in.cols {
+		if c == "published_at" {
+			pubIdx = i
+			pub = in.vals[i]
 		}
 	}
-	if st, _ := status.(string); st != "published" {
-		return
+	if st, _ := status.(string); st != "published" || pub != nil {
+		return // not published, or a date is present: leave the input untouched (null clears)
 	}
-	if pub == nil {
-		in.set("published_at", time.Now().UTC())
-	} else if str, ok := pub.(string); ok && str == "" {
-		in.set("published_at", time.Now().UTC())
+	now := time.Now().UTC()
+	if pubIdx >= 0 {
+		in.vals[pubIdx] = now
+	} else {
+		in.set("published_at", now)
 	}
 }
 

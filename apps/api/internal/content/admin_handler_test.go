@@ -307,3 +307,28 @@ func TestAdminAutoPublishedAt(t *testing.T) {
 		t.Fatal("future post is visible")
 	}
 }
+
+func TestAdminClearPublishedAt(t *testing.T) {
+	h, d := newEnv(t)
+	c, _ := authtest.AdminCookie(t, d)
+	d.MustExec(`INSERT INTO authors (id,name,slug) VALUES (1,'Penulis','penulis')`)
+	mk := func(body string) string {
+		rec := request(h, "POST", "/api/admin/posts", body, c)
+		if rec.Code != 201 {
+			t.Fatalf("create: %d %s", rec.Code, rec.Body)
+		}
+		var o itemResp
+		_ = json.Unmarshal(rec.Body.Bytes(), &o)
+		return "/api/admin/posts/" + jsonNum(int64(o.Data["id"].(float64)))
+	}
+	check := func(path, body string) {
+		rec := request(h, "PUT", path, body, c)
+		var o itemResp
+		_ = json.Unmarshal(rec.Body.Bytes(), &o)
+		if rec.Code != 200 || o.Data["published_at"] != nil {
+			t.Fatalf("PUT %s: %d published_at=%v", body, rec.Code, o.Data["published_at"])
+		}
+	}
+	check(mk(`{"title":"D1","author_id":1,"status":"draft","published_at":"2999-01-01T00:00:00Z"}`), `{"published_at":null}`)
+	check(mk(`{"title":"P1","author_id":1,"status":"published","published_at":"2026-01-01T00:00:00Z"}`), `{"status":"draft","published_at":null}`)
+}
