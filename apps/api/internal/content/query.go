@@ -528,3 +528,12 @@ func publicItems(ctx context.Context, db *sqlx.DB, res Resource, recs []record, 
 	}
 	return items, nil
 }
+
+// ResolveLocale returns "en" for "en" and "id" for anything else.
+func ResolveLocale(s string) string { return resolveLocale(s) }
+
+// Translate returns rec[name], or rec[name_en] when locale is "en" and the
+// English value is non-empty (per-field fallback to Indonesian).
+func Translate(rec map[string]any, name, locale string) any {
+	return translated(record(rec), name, locale)
+}

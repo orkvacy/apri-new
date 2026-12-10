@@ -6,6 +6,7 @@ import (
 
 	"apri/api/internal/config"
 	"apri/api/internal/db"
+	"apri/api/internal/media"
 	"apri/api/internal/server"
 )
 
@@ -15,7 +16,7 @@ func main() {
 		log.Fatalf("config: %v", err)
 	}
 
-	deps := server.Deps{Cfg: cfg}
+	deps := server.Deps{Cfg: cfg, Storage: media.NewDiskStorage(cfg.StorageDir)}
 	if cfg.DatabaseDSN != "" {
 		conn, err := db.Open(cfg.DatabaseDSN)
 		if err != nil {

@@ -6,6 +6,8 @@ import (
 	"apri/api/internal/auth"
 	"apri/api/internal/content"
 	"apri/api/internal/httpx"
+	"apri/api/internal/media"
+	"apri/api/internal/site"
 
 	"github.com/go-chi/chi/v5"
 )
@@ -29,6 +31,10 @@ func registerAdminRoutes(r chi.Router, d Deps) {
 	// Generic content engine: /schema and /{resource}[/{id}] CRUD. Static
 	// routes registered here or later (e.g. /media, /settings) take precedence
 	// over the {resource} pattern.
+	(&site.Handler{DB: d.DB}).AdminRoutes(r)
+	if d.Storage != nil {
+		(&media.Handler{DB: d.DB, Storage: d.Storage}).AdminRoutes(r)
+	}
 	ch := &content.Handler{DB: d.DB}
 	ch.AdminRoutes(r)
 }

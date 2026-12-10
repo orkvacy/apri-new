@@ -223,7 +223,7 @@ func TestPagination(t *testing.T) {
 
 func TestUnknownResource404(t *testing.T) {
 	h, _ := newEnv(t)
-	for _, p := range []string{"/api/public/users", "/api/public/users/x", "/api/public/redirects", "/api/public/menu_items"} {
+	for _, p := range []string{"/api/public/users", "/api/public/users/x", "/api/public/menu_items"} {
 		code, out := getItem(t, h, p, nil)
 		if code != 404 || out.Error != "not_found" {
 			t.Errorf("%s = %d %+v", p, code, out)

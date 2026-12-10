@@ -7,6 +7,8 @@ import (
 	"apri/api/internal/config"
 	"apri/api/internal/content"
 	"apri/api/internal/httpx"
+	"apri/api/internal/media"
+	"apri/api/internal/site"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
@@ -14,10 +16,10 @@ import (
 )
 
 // Deps are the shared dependencies of HTTP handlers.
-// Storage (media.Storage) is added in Task 6.
 type Deps struct {
-	DB  *sqlx.DB
-	Cfg config.Config
+	DB      *sqlx.DB
+	Cfg     config.Config
+	Storage media.Storage
 }
 
 // NewRouter builds the HTTP handler tree.
@@ -42,7 +44,15 @@ func NewRouter(d Deps) http.Handler {
 		})
 
 		ch := &content.Handler{DB: d.DB}
-		r.Route("/api/public", ch.PublicRoutes)
+		sh := &site.Handler{DB: d.DB}
+		r.Route("/api/public", func(r chi.Router) {
+			sh.PublicRoutes(r)
+			ch.PublicRoutes(r)
+		})
+		if d.Storage != nil {
+			mh := &media.Handler{DB: d.DB, Storage: d.Storage}
+			mh.PublicRoutes(r)
+		}
 
 		r.Route("/api/admin", func(r chi.Router) {
 			r.Use(httpx.RequireCSRFHeader, auth.LoadSession(d.DB), auth.RequireRole("admin", "super_admin"))
