@@ -6,33 +6,26 @@ import thumb_1 from '@/assets/img/about/about-thumb-1.jpg';
 import thumb_2 from '@/assets/img/about/about-thumb-2.jpg';
 import shape_1 from '@/assets/img/about/about-shape-1.jpg';
 import shape_2 from '@/assets/img/about/about-shape-2.jpg';
-import icon_1 from '@/assets/img/icon/about/about-icon-1.svg';
-import icon_2 from '@/assets/img/icon/about/about-icon-2.svg';
 import { CSSProperties } from 'react';
 import CounterItem from '../counter/counter-item';
-import Link from 'next/link';
+import { Link } from '@/i18n/navigation';
 
-// list data 
-const about_lists = [
-    {
-        id: 1,
-        icon: icon_1,
-        title: 'Building Trust',
-        subtitle: 'We are committed to <br/> building trust'
-    },
-    {
-        id: 2,
-        icon: icon_2,
-        title: 'Trusted by Students',
-        subtitle: 'Most trusted & recommended <br/> by students'
-    }
-];
+export type AboutOneProps = {
+  subtitle: string;
+  title: string;
+  summary: string | null;
+  ctaLabel: string;
+  ctaHref: string;
+  /** big counter on the photo badge */
+  badgeCount: number;
+  badgeLabel: string;
+};
 
 const imgStyle:CSSProperties = {
     height:'auto'
 }
 
-export default function AboutOne() {
+export default function AboutOne({ subtitle, title, summary, ctaLabel, ctaHref, badgeCount, badgeLabel }: AboutOneProps) {
   return (
     <section className="about-area tp-about-bg grey-bg pt-105">
         <div className="container">
@@ -58,9 +51,9 @@ export default function AboutOne() {
                     <div className="tp-about-exprience">
                         <div className="tp-about-exprience-text d-flex">
                             <h3 className="tp-about-exprience-count">
-                                <CounterItem min={0} max={27}/>
+                                <CounterItem min={0} max={badgeCount}/>
                             </h3>
-                            <p>Years of <br/> Experience</p>
+                            <p>{badgeLabel}</p>
                         </div>
                     </div>
                     </div>
@@ -68,28 +61,15 @@ export default function AboutOne() {
                 <div className="col-lg-6">
                     <div className="tp-about-wrapper mb-60 wow fadeInRight" data-wow-delay=".3s">
                     <div className="tp-section mb-40">
-                        <h5 className="tp-section-subtitle">About Our University</h5>
-                        <h3 className="tp-section-title mb-30">A few words <br/> about the 
-                            <span> University <ShapeLine/> </span>
+                        <h5 className="tp-section-subtitle">{subtitle}</h5>
+                        <h3 className="tp-section-title mb-30">{title}
+                            <span> APRI <ShapeLine/> </span>
                         </h3>
-                        <p>Our community is being called to reimagine the future. As the <br/> only university where a renowned design school comes together <br/> with premier colleges, we are making learning more relevant <br/> and transformational.</p>
+                        {summary && <p>{summary}</p>}
                     </div>
                     <div className="tp-about-list">
-                        {about_lists.map((list) => (
-                        <div key={list.id} className="tp-about-list-item d-flex align-items-center mb-35">
-                            <div className="tp-about-list-icon">
-                                <span>
-                                    <Image src={list.icon} alt="about-icon"/>
-                                </span>
-                            </div>
-                            <div className="tp-about-list-content">
-                                <h5 className="tp-about-list-title">{list.title}</h5>
-                                <p dangerouslySetInnerHTML={{__html: list.subtitle}}></p>
-                            </div>
-                        </div>
-                        ))}
                         <div className="tp-about-btn pt-10">
-                            <Link className="tp-btn tp-btn-sm" href="/university-apply">Book an Appointment 
+                            <Link className="tp-btn tp-btn-sm" href={ctaHref}>{ctaLabel} 
                                 <span>
                                 <RightArrow/>
                              </span>

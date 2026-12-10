@@ -106,10 +106,10 @@ func seed(d *sqlx.DB) error {
 		  ('footer','Situs Rujukan','Reference Site','https://example.com/apri',3,1)`, nil},
 
 		// Each resource: aktif-1 has EN fields, aktif-2 has none, nonaktif is hidden.
-		{`INSERT INTO journals (title, title_en, slug, institution_name, journal_type, accreditation_level, description, description_en, sort_order, is_active) VALUES
-		  ('Jurnal Aktif 1','Active Journal 1','jurnal-aktif-1','Universitas Contoh','Ilmiah','Sinta 2','Deskripsi jurnal aktif satu','Description of active journal one',1,1),
-		  ('Jurnal Aktif 2',NULL,'jurnal-aktif-2','Institut Contoh','Ilmiah','Sinta 3','Deskripsi jurnal aktif dua',NULL,2,1),
-		  ('Jurnal Nonaktif',NULL,'jurnal-nonaktif','Institut Tersembunyi','Ilmiah','Sinta 4','Tidak tampil',NULL,3,0)`, nil},
+		{`INSERT INTO journals (title, title_en, slug, institution_name, journal_type, accreditation_level, journal_url, description, description_en, sort_order, is_active) VALUES
+		  ('Jurnal Aktif 1','Active Journal 1','jurnal-aktif-1','Universitas Contoh','Ilmiah','Sinta 2','https://journal.example.com/aktif-1','Deskripsi jurnal aktif satu','Description of active journal one',1,1),
+		  ('Jurnal Aktif 2',NULL,'jurnal-aktif-2','Institut Contoh','Ilmiah','Sinta 3',NULL,'Deskripsi jurnal aktif dua',NULL,2,1),
+		  ('Jurnal Nonaktif',NULL,'jurnal-nonaktif','Institut Tersembunyi','Ilmiah','Sinta 4',NULL,'Tidak tampil',NULL,3,0)`, nil},
 
 		{`INSERT INTO researches (title, title_en, slug, institution_name, research_category, status, year_label, description, description_en, sort_order, is_active) VALUES
 		  ('Riset Aktif 1','Active Research 1','riset-aktif-1','Universitas Contoh','Sosial','berjalan','2025','Deskripsi riset satu','Description of research one',1,1),

@@ -1,10 +1,12 @@
 import Image from "next/image";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import cta_logo from '@/assets/img/cta/cta-logo-1.png';
 import cta_shape from '@/assets/img/cta/cta-shape-1.png';
 import { RightArrow } from "../svg";
 
-export default function CtaOne() {
+type IProps = { label: string; title: string; ctaLabel: string; ctaHref: string };
+
+export default function CtaOne({ label, title, ctaLabel, ctaHref }: IProps) {
   return (
     <section
       className="cta-area tp-cta-bg grey-bg"
@@ -24,18 +26,16 @@ export default function CtaOne() {
                 </Link>
               </div>
               <div className="tp-cta-content">
-                <span>COURSES FOR FREE, REGISTER NOW</span>
-                <h3 className="tp-cta-title">
-                  CREATIVE IN RESEARCH AND TEACHING.
-                </h3>
+                <span>{label}</span>
+                <h3 className="tp-cta-title">{title}</h3>
               </div>
             </div>
           </div>
           <div className="col-xxl-2 col-lg-3">
             <div className="tp-cta-btn-wrap">
               <div className="tp-cta-btn text-lg-end">
-                <Link className="tp-btn" href="/university-apply">
-                  Apply Now{" "}
+                <Link className="tp-btn" href={ctaHref}>
+                  {ctaLabel}{" "}
                   <span>
                     <RightArrow clr="currentColor"/>
                   </span>

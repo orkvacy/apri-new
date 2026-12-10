@@ -1,8 +1,10 @@
 import { RightArrowTwo } from "@/components/svg";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 
 
-export default function AboutBanner() {
+type IProps = { subtitle: string; title: string; text: string | null; ctaLabel: string; ctaHref: string; badgeCount: number; badgeLabel: string };
+
+export default function AboutBanner({ subtitle, title, text, ctaLabel, ctaHref, badgeCount, badgeLabel }: IProps) {
     return (
         <section className="tp-about-pt fix p-relative pt-200">
             <div className="tp-about-bg-main" data-background="assets/img/about/about/about-bg.png" style={{ backgroundImage: "url(/assets/img/about/about/about-bg.png)" }}></div>
@@ -10,10 +12,8 @@ export default function AboutBanner() {
                 <div className="row align-items-center">
                     <div className="col-lg-12">
                         <div className="tp-about-banner mb-80">
-                            <span>About our classes</span>
-                            <h3 className="tp-about-banner-title">
-                                We providing the <br /> best quality online courses.
-                            </h3>
+                            <span>{subtitle}</span>
+                            <h3 className="tp-about-banner-title">{title}</h3>
                         </div>
                     </div>
                 </div>
@@ -24,12 +24,11 @@ export default function AboutBanner() {
                         <div className="col-xl-6 col-lg-12"></div>
                         <div className="col-xl-6 col-lg-12">
                             <div className="tp-about-banner-content p-relative">
-                                <span className="span">Our Stories</span>
-                                <p>When you design products and <br /> services in close partnership with <br /> clients, you are creating a solution <br /> that is tailored to their specific <br /> needs.</p>
-                                <Link href="/instructor">Meet the Team <span><RightArrowTwo clr="currentColor"/></span></Link>
+                                {text && <p>{text}</p>}
+                                <Link href={ctaHref}>{ctaLabel} <span><RightArrowTwo clr="currentColor"/></span></Link>
                                 <div className="tp-about-banner-content-year">
-                                    <span>8</span>
-                                    <p>Years of Experience</p>
+                                    <span>{badgeCount}</span>
+                                    <p>{badgeLabel}</p>
                                 </div>
                             </div>
                         </div>

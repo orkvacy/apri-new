@@ -2,7 +2,8 @@ import { apiGet, type ApiLocale } from './api';
 import type { MenuItem, Settings } from '@/types/api';
 import { fallbackSettings } from './settings-fallback';
 
-async function safe<T>(p: Promise<{ data: T }>, fallback: T, what: string): Promise<T> {
+/** Resolves to the API data, or `fallback` (with a warning) if the API is unreachable, so static pages still build. */
+export async function safe<T>(p: Promise<{ data: T }>, fallback: T, what: string): Promise<T> {
   try {
     return (await p).data;
   } catch (e) {

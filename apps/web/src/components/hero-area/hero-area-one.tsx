@@ -1,32 +1,14 @@
 'use client';
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import React from "react";
 import { EffectFade } from "swiper/modules";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { SwiperOptions } from "swiper/types";
 import { RightArrow } from "../svg";
 
-// 
-const heroSliderData = [
-  {
-    id: 1,
-    subtitle: "Be apart of our history",
-    title: "Landmark to Create the Future.",
-    bgImg: "/assets/img/hero/hero-bg-1.jpg",
-  },
-  {
-    id: 2,
-    subtitle: "Be apart of our history",
-    title: "Education to Create the Future.",
-    bgImg: "/assets/img/hero/hero-bg-2.jpg",
-  },
-  {
-    id: 3,
-    subtitle: "Be apart of our history",
-    title: "Discipline to Create the Future.",
-    bgImg: "/assets/img/hero/hero-bg-3.jpg",
-  },
-];
+export type HeroSlide = { id: number; subtitle: string; title: string; bgImg: string };
+
+type IProps = { slides: HeroSlide[]; ctaLabel: string; ctaHref: string };
 
 const slider_options: SwiperOptions = {
   slidesPerView: 1,
@@ -40,11 +22,11 @@ const slider_options: SwiperOptions = {
   },
 };
 
-export default function HeroAreaOne() {
+export default function HeroAreaOne({ slides, ctaLabel, ctaHref }: IProps) {
   return (
     <section className="tp-hero-area">
       <Swiper {...slider_options} modules={[EffectFade]} className="swiper tp-slider-active">
-        {heroSliderData.map((item) => (
+        {slides.map((item) => (
           <SwiperSlide key={item.id}>
             <div className="tp-hero-item">
               <div className="container">
@@ -58,8 +40,8 @@ export default function HeroAreaOne() {
                         {item.title}
                       </h2>
                       <div className="tp-hero-btn">
-                        <Link className="tp-btn" href="/university-program">
-                          Enroll Now
+                        <Link className="tp-btn" href={ctaHref}>
+                          {ctaLabel}
                           <span>
                             <RightArrow/>
                           </span>

@@ -1,21 +1,23 @@
 import React from "react";
+import type { Member } from "@/types/api";
 import TeamSlider from "./slider/team-slider";
 import shape_underline from "@/assets/img/unlerline/team-2-svg-1.svg";
 import Image from "next/image";
 import { NextArrowTwo, PrevArrowTwo } from "../svg";
 
-export default function TeamArea() {
+type IProps = { members: Member[]; subtitle: string; title: string };
+
+export default function TeamArea({ members, subtitle, title }: IProps) {
   return (
     <section className="team-area pt-100 mb-100">
       <div className="container">
         <div className="row align-items-end">
           <div className="col-lg-6 col-md-8">
             <div className="tp-section mb-45">
-              <h5 className="tp-section-3-subtitle">Our Team</h5>
+              <h5 className="tp-section-3-subtitle">{subtitle}</h5>
               <h3 className="tp-section-3-title">
-                Meet Our{' '}
                 <span>
-                  Teachers
+                  {title}
                   <Image
                     className="tp-underline-shape-9 wow bounceIn"
                     data-wow-duration="1.5s"
@@ -43,7 +45,7 @@ export default function TeamArea() {
           </div>
         </div>
         {/* team slider */}
-        <TeamSlider />
+        <TeamSlider members={members} />
         {/* team slider */}
       </div>
     </section>
