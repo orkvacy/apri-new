@@ -17,6 +17,7 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Exclude /api, /media, /admin, /_next, /assets and any path containing a dot (files).
-  matcher: ['/((?!api|media|admin|_next|assets|.*\\..*).*)'],
+  // Exclude /api/*, /media/*, /admin(/*), /_next, /assets and any path containing a dot (files).
+  // Segment-anchored so /administrasi or /media-partner still get locale routing.
+  matcher: ['/((?!api/|media/|admin(?:/|$)|_next|assets|.*\\..*).*)'],
 };

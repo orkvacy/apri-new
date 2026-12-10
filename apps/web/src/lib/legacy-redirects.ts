@@ -11,6 +11,11 @@ const r = (source: string, destination: string): LegacyRedirect => ({ source, de
 const sections = ['jurnal', 'penelitian', 'aktivitas', 'kerjasama', 'anggota'] as const;
 
 export const legacyRedirects: LegacyRedirect[] = [
+  // Old Laravel file URLs (/storage/<rel>) -> Go media handler. Keep FIRST.
+  r('/storage/:path*', '/media/:path*'),
+  // /p/tentang duplicates the dedicated /tentang route (no chain with /p/tentang below)
+  r('/id/p/tentang', '/id/tentang'),
+  r('/en/p/tentang', '/en/tentang'),
   r('/about', '/id/tentang'),
   r('/contact', '/id/kontak'),
   ...sections.flatMap((s) => [r(`/${s}`, `/id/${s}`), r(`/${s}/:slug`, `/id/${s}/:slug`)]),
@@ -18,6 +23,7 @@ export const legacyRedirects: LegacyRedirect[] = [
   ...sections.map((s) => r(`/p/${s}`, `/id/${s}`)),
   // pages renamed by the data migration (before /p/:slug)
   r('/p/about', '/id/tentang'),
+  r('/p/tentang', '/id/tentang'),
   r('/p/privacy-policy', '/id/p/kebijakan-privasi'),
   r('/p/terms-of-service', '/id/p/syarat-ketentuan'),
   r('/p/:slug', '/id/p/:slug'),

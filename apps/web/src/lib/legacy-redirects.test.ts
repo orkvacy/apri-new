@@ -3,19 +3,19 @@ import { legacyRedirects } from './legacy-redirects';
 
 /** Minimal matcher for Next-style sources: only `:name` segments are used. */
 function toRegex(source: string): RegExp {
-  return new RegExp('^' + source.replace(/:[A-Za-z]+/g, '[^/]+') + '$');
+  return new RegExp('^' + source.replace(/:[A-Za-z]+\*/g, '.+').replace(/:[A-Za-z]+/g, '[^/]+') + '$');
 }
 
 /** First rule matching `path`, in declaration order (Next evaluates in order), with params substituted. */
 function resolve(path: string): { rule: (typeof legacyRedirects)[number]; to: string } | null {
   for (const rule of legacyRedirects) {
     const names = [...rule.source.matchAll(/:([A-Za-z]+)/g)].map((m) => m[1]);
-    const re = new RegExp('^' + rule.source.replace(/:[A-Za-z]+/g, '([^/]+)') + '$');
+    const re = new RegExp('^' + rule.source.replace(/:[A-Za-z]+\*/g, '(.+)').replace(/:[A-Za-z]+/g, '([^/]+)') + '$');
     const m = re.exec(path);
     if (!m) continue;
     let to = rule.destination;
     names.forEach((n, i) => {
-      to = to.replaceAll(`:${n}`, m[i + 1]);
+      to = to.replaceAll(`:${n}*`, m[i + 1]).replaceAll(`:${n}`, m[i + 1]);
     });
     return { rule, to };
   }
@@ -23,6 +23,11 @@ function resolve(path: string): { rule: (typeof legacyRedirects)[number]; to: st
 }
 
 const table: [string, string][] = [
+  ['/id/p/tentang', '/id/tentang'],
+  ['/en/p/tentang', '/en/tentang'],
+  ['/p/tentang', '/id/tentang'],
+  ['/storage/a.jpg', '/media/a.jpg'],
+  ['/storage/uploads/2024/05/a b.pdf', '/media/uploads/2024/05/a b.pdf'],
   ['/about', '/id/tentang'],
   ['/contact', '/id/kontak'],
   ['/jurnal', '/id/jurnal'],
@@ -69,10 +74,15 @@ describe('legacyRedirects', () => {
 
   it('registers /p/<section> before /p/:slug', () => {
     const idx = (s: string) => legacyRedirects.findIndex((r) => r.source === s);
-    for (const s of ['jurnal', 'penelitian', 'aktivitas', 'kerjasama', 'anggota', 'about', 'privacy-policy', 'terms-of-service']) {
+    for (const s of ['jurnal', 'penelitian', 'aktivitas', 'kerjasama', 'anggota', 'about', 'tentang', 'privacy-policy', 'terms-of-service']) {
       expect(idx(`/p/${s}`)).toBeGreaterThanOrEqual(0);
       expect(idx(`/p/${s}`)).toBeLessThan(idx('/p/:slug'));
     }
+  });
+
+  it('registers /storage/:path* first', () => {
+    expect(resolve('/id/p/lain')).toBeNull();
+    expect(legacyRedirects[0]).toMatchObject({ source: '/storage/:path*', destination: '/media/:path*', statusCode: 301 });
   });
 
   it('has no chains: no destination matches any source', () => {

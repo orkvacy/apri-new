@@ -17,3 +17,10 @@ export async function fetchAll(path: string): Promise<Entry[]> {
   }
   return out;
 }
+
+/** CMS page slugs that have their own dedicated route; /p/<slug> redirects there, so keep them out of the sitemap. */
+export const PAGE_SLUGS_WITH_OWN_ROUTE: readonly string[] = ['tentang'];
+
+export function isIndexablePage(slug: string | undefined): slug is string {
+  return !!slug && !PAGE_SLUGS_WITH_OWN_ROUTE.includes(slug);
+}

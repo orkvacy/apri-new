@@ -106,8 +106,9 @@ export type Member = {
   avatar_image: string | null;
   cv_document_path: string | null;
   bio: string | null;
-  contact_email: string | null;
-  contact_phone: string | null;
+  /** detail only: omitted from list responses */
+  contact_email?: string | null;
+  contact_phone?: string | null;
   sort_order: number;
   is_active: boolean;
 };

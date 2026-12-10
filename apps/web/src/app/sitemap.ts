@@ -1,6 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { LOCALES, localeUrl } from '@/lib/seo';
-import { fetchAll } from '@/lib/sitemap-data';
+import { fetchAll, isIndexablePage } from '@/lib/sitemap-data';
 
 export const revalidate = 600;
 
@@ -29,7 +29,9 @@ function entry(path: string, lastModified?: string): MetadataRoute.Sitemap {
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const lists = await Promise.all(RESOURCES.map(([api]) => fetchAll(`/api/public/${api}`)));
   const items = RESOURCES.flatMap(([, base], i) =>
-    lists[i].filter((it) => it.slug).flatMap((it) => entry(`/${base}/${it.slug}`, it.updated_at)),
+    lists[i]
+      .filter((it) => it.slug && (base !== 'p' || isIndexablePage(it.slug)))
+      .flatMap((it) => entry(`/${base}/${it.slug}`, it.updated_at)),
   );
   return [...STATIC.flatMap((p) => entry(p)), ...items];
 }

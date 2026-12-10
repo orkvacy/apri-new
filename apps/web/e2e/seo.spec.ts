@@ -20,6 +20,9 @@ test.describe('redirect URL lama', () => {
     ['/authors/redaksi-apri', '/id/berita?penulis=redaksi-apri'],
     ['/privacy-policy', '/id/p/kebijakan-privasi'],
     ['/classic', '/id'],
+    ['/storage/uploads/a.jpg', '/media/uploads/a.jpg'],
+    ['/id/p/tentang', '/id/tentang'],
+    ['/en/p/tentang', '/en/tentang'],
   ];
   for (const [from, to] of cases) {
     test(`${from} -> 301 ${to}`, async ({ request }) => {
@@ -47,16 +50,25 @@ test.describe('redirect URL lama', () => {
   });
 });
 
+test.describe('matcher proxy', () => {
+  test('/administrasi mendapat routing locale (redirect ke /id/administrasi), bukan dikecualikan', async ({ request }) => {
+    const r = await request.get('/administrasi', { maxRedirects: 0 });
+    expect([307, 308]).toContain(r.status());
+    expect(new URL(r.headers()['location'], 'http://x').pathname).toBe('/id/administrasi');
+  });
+});
+
 test.describe('sitemap, robots, feed', () => {
   test('sitemap memuat item aktif di kedua locale, bukan draft/nonaktif', async ({ request }) => {
     const r = await request.get('/sitemap.xml');
     expect(r.status()).toBe(200);
     const xml = await r.text();
     for (const loc of ['id', 'en']) {
-      for (const p of ['', '/tentang', '/jurnal/jurnal-aktif-1', '/penelitian/riset-aktif-2', '/aktivitas/kegiatan-aktif-1', '/kerjasama/kolaborasi-aktif-1', '/anggota/anggota-aktif-1', '/berita/berita-terbit-1', '/p/tentang']) {
+      for (const p of ['', '/tentang', '/jurnal/jurnal-aktif-1', '/penelitian/riset-aktif-2', '/aktivitas/kegiatan-aktif-1', '/kerjasama/kolaborasi-aktif-1', '/anggota/anggota-aktif-1', '/berita/berita-terbit-1']) {
         expect(xml).toContain(`/${loc}${p}</loc>`);
       }
     }
+    expect(xml).not.toContain('/p/tentang</loc>');
     expect(xml).toContain('hreflang="en"');
     for (const hidden of ['jurnal-nonaktif', 'riset-nonaktif', 'kegiatan-nonaktif', 'kolaborasi-nonaktif', 'anggota-nonaktif', 'berita-draft', 'berita-terjadwal', 'halaman-draft']) {
       expect(xml).not.toContain(hidden);
