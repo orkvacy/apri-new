@@ -243,3 +243,25 @@ func jsonNum(n int64) string {
 	b, _ := json.Marshal(n)
 	return string(b)
 }
+
+func TestAdminRedirectValidation(t *testing.T) {
+	h, d := newEnv(t)
+	c, _ := authtest.AdminCookie(t, d)
+	bad := map[string]string{
+		"absolute url":    `{"from_path":"/a","to_path":"https://evil.example"}`,
+		"protocol-rel":    `{"from_path":"/a","to_path":"//evil.example"}`,
+		"backslash":       `{"from_path":"/a","to_path":"/\\evil.example"}`,
+		"scheme":          `{"from_path":"/a","to_path":"javascript:alert(1)"}`,
+		"from not local":  `{"from_path":"//a","to_path":"/b"}`,
+		"from == to":      `{"from_path":"/a","to_path":"/a"}`,
+		"bad status code": `{"from_path":"/a","to_path":"/b","status_code":200}`,
+	}
+	for name, body := range bad {
+		if rec := request(h, "POST", "/api/admin/redirects", body, c); rec.Code != 422 {
+			t.Errorf("%s: = %d %s, want 422", name, rec.Code, rec.Body)
+		}
+	}
+	if rec := request(h, "POST", "/api/admin/redirects", `{"from_path":"/a","to_path":"/b?x=1","status_code":308}`, c); rec.Code != 201 {
+		t.Errorf("valid = %d %s", rec.Code, rec.Body)
+	}
+}

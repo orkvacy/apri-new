@@ -1,16 +1,17 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import createMiddleware from 'next-intl/middleware';
 import { routing } from './i18n/routing';
-import { loadRedirects, normalizePath } from './lib/db-redirects';
+import { loadRedirects, normalizePath, safeTarget } from './lib/db-redirects';
 
 const intl = createMiddleware(routing);
 
 export async function proxy(request: NextRequest) {
   // Admin-managed redirects (exact path match) run before locale routing.
   const rule = (await loadRedirects()).get(normalizePath(request.nextUrl.pathname));
-  if (rule) {
-    const code = [301, 302, 303, 307, 308].includes(rule.code) ? rule.code : 301;
-    return NextResponse.redirect(new URL(rule.to, request.url), code);
+  const target = rule ? safeTarget(rule, request.nextUrl.origin) : null;
+  if (rule && target) {
+    const code = [301, 302, 307, 308].includes(rule.code) ? rule.code : 301;
+    return NextResponse.redirect(target, code);
   }
   return intl(request);
 }

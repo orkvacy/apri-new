@@ -118,6 +118,9 @@ func parseInput(ctx context.Context, db sqlx.QueryerContext, res Resource, body 
 		}
 	}
 
+	if res.Name == "redirects" {
+		validateRedirect(in, errs)
+	}
 	if err := checkRefsExist(ctx, db, res, in, errs, selfID); err != nil {
 		return nil, nil, err
 	}
@@ -316,4 +319,35 @@ func parseIDList(raw json.RawMessage) ([]int64, string) {
 		}
 	}
 	return ids, ""
+}
+
+// validRedirectPath reports whether p is a site-local path: one leading "/", not "//" or "/\\", no scheme.
+func validRedirectPath(p string) bool {
+	if !strings.HasPrefix(p, "/") || strings.HasPrefix(p, "//") || strings.HasPrefix(p, "/\\") {
+		return false
+	}
+	return !strings.ContainsAny(p, "\\ \t\r\n")
+}
+
+// validateRedirect enforces redirect rules: local paths, from != to, status in {301,302,307,308}.
+func validateRedirect(in *input, errs map[string]string) {
+	const msgPath = "harus berupa path yang diawali satu '/'"
+	from, _ := in.value("from_path")
+	to, _ := in.value("to_path")
+	fs, fok := from.(string)
+	ts, tok := to.(string)
+	if fok && errs["from_path"] == "" && !validRedirectPath(fs) {
+		errs["from_path"] = msgPath
+	}
+	if tok && errs["to_path"] == "" && !validRedirectPath(ts) {
+		errs["to_path"] = msgPath
+	}
+	if fok && tok && fs == ts && errs["to_path"] == "" {
+		errs["to_path"] = "tidak boleh sama dengan path asal"
+	}
+	if code, ok := in.value("status_code"); ok && errs["status_code"] == "" {
+		if n, isInt := code.(int64); isInt && !slices.Contains([]int64{301, 302, 307, 308}, n) {
+			errs["status_code"] = "harus salah satu dari 301, 302, 307, 308"
+		}
+	}
 }
