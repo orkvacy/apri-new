@@ -5,15 +5,15 @@ import type { Category, PostListItem, Tag } from "@/types/api";
 import { formatDate } from "@/lib/format";
 
 type IProps = {
-  locale: string;
-  categories: Category[];
-  tags: Tag[];
-  recent: PostListItem[];
+  locale?: string;
+  categories?: Category[];
+  tags?: Tag[];
+  recent?: PostListItem[];
   q?: string;
 };
 
 /** News sidebar: search, categories, recent posts and tags (all driven by the API). */
-export default async function BlogSidebarArea({ locale, categories, tags, recent, q }: IProps) {
+export default async function BlogSidebarArea({ locale = "id", categories = [], tags = [], recent = [], q }: IProps) {
   const t = await getTranslations("news");
   return (
     <div className="tp-sidebar-wrapper pl-55">
