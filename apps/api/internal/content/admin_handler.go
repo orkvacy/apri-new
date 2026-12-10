@@ -192,7 +192,6 @@ func writeDBError(w http.ResponseWriter, err error) {
 	internalError(w, err)
 }
 
-
 // autoPublish makes a published row of a VisPublished resource visible: when the
 // resulting status is "published" and published_at is empty, it is set to now (UTC).
 func autoPublish(res Resource, in *input, current record) {

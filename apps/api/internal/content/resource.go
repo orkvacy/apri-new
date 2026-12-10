@@ -28,17 +28,17 @@ const (
 // Field describes one editable column (or, for refs, one join relation).
 // Translatable fields have a nullable English twin column "<Name>_en".
 type Field struct {
-	Name         string   `json:"name"`
-	Label        string   `json:"label"`
-	Kind         Kind     `json:"kind"`
-	Translatable bool     `json:"translatable"`
-	Required     bool     `json:"required"`
-	Filterable   bool     `json:"filterable"`
-	Searchable   bool     `json:"searchable"`
+	Name         string `json:"name"`
+	Label        string `json:"label"`
+	Kind         Kind   `json:"kind"`
+	Translatable bool   `json:"translatable"`
+	Required     bool   `json:"required"`
+	Filterable   bool   `json:"filterable"`
+	Searchable   bool   `json:"searchable"`
 	// DetailOnly omits the field from public LIST responses (kept on detail and in admin).
-	DetailOnly bool `json:"-"`
-	Options      []string `json:"options,omitempty"`
-	Ref          string   `json:"ref,omitempty"`
+	DetailOnly bool     `json:"-"`
+	Options    []string `json:"options,omitempty"`
+	Ref        string   `json:"ref,omitempty"`
 	// Default is used on create when the field is absent from the body.
 	Default any `json:"default,omitempty"`
 	// MaxLen caps string length in characters (0 = kind default).
