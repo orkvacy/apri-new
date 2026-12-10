@@ -1,4 +1,4 @@
-
+import SafeHtml from "../site/safe-html";
 
 type IProps = {
     faq: {
@@ -19,7 +19,7 @@ export default function FaqItem({ faq, parentId }: IProps) {
                     type="button"
                     data-bs-toggle="collapse"
                     data-bs-target={`#flush-collapse${faq.id}`}
-                    aria-expanded="false"
+                    aria-expanded={faq.active ? "true" : "false"}
                     aria-controls={`flush-collapse${faq.id}`}
                 >
                     {faq.question}
@@ -32,9 +32,7 @@ export default function FaqItem({ faq, parentId }: IProps) {
                     }`}
                 data-bs-parent={`#${parentId}`}
             >
-                <div className="accordion-body">
-                    {faq.answer}
-                </div>
+                <SafeHtml className="accordion-body" html={faq.answer} />
             </div>
         </div>
     )

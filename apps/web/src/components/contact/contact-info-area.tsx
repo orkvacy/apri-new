@@ -1,48 +1,35 @@
+import { getTranslations } from "next-intl/server";
 import { EmailThree, LocationFour, TelSvgTwo } from "../svg";
+import type { Settings } from "@/types/api";
 
-const contactInfoData = [
-    {
-        icon: <EmailThree />,
-        title: 'Feedbacks',
-        description: 'Speak to our Friendly team.',
-        linkText: 'Support@gmail.com',
-        href: 'mailto:Support@gmail.com'
-    },
-    {
-        icon: <TelSvgTwo />,
-        title: 'Call Us',
-        description: 'Mon-Fri from 8am to 5pm',
-        linkText: '+1(555) 000-0000',
-        href: 'tel:+15550000000'
-    },
-    {
-        icon: <LocationFour />,
-        title: 'Visit Us',
-        description: 'Visit our office HQ.',
-        linkText: '77 Robinson Road #33-01',
-        href: '#'
-    }
-];
+type IProps = { settings: Settings };
 
-export default function ContactInfoArea() {
+export default async function ContactInfoArea({ settings }: IProps) {
+    const t = await getTranslations("contact");
+    const tel = settings.contact_phone?.replace(/[^\d+]/g, "");
+    const items = [
+        settings.contact_email && { icon: <EmailThree />, title: t("email"), linkText: settings.contact_email, href: `mailto:${settings.contact_email}` },
+        settings.contact_phone && { icon: <TelSvgTwo />, title: t("call"), linkText: settings.contact_phone, href: tel ? `tel:${tel}` : undefined },
+        settings.address && { icon: <LocationFour />, title: t("visit"), linkText: settings.address, href: undefined },
+    ].filter(Boolean) as { icon: React.ReactNode; title: string; linkText: string; href?: string }[];
+    if (items.length === 0) return null;
     return (
         <section className="tp-contact-info-area tp-contact-p pb-90">
             <div className="container">
                 <div className="row justify-content-center">
                     <div className="col-lg-10">
                         <div className="tp-contact-info-wrapper text-center">
-                            <h3 className="tp-contact-main-title">Let us know how we can help</h3>
+                            <h3 className="tp-contact-main-title">{t("infoTitle")}</h3>
                         </div>
                         <div className="row">
-                            {contactInfoData.map((item, index) => (
+                            {items.map((item, index) => (
                                 <div key={index} className="col-lg-4 col-md-6">
                                     <div className="tp-contact-info-item mb-30">
                                         <div className="tp-contact-info-icon">
                                             <span>{item.icon}</span>
                                         </div>
                                         <h4 className="tp-contact-info-title">{item.title}</h4>
-                                        <p>{item.description}</p>
-                                        <a href={item.href}>{item.linkText}</a>
+                                        {item.href ? <a href={item.href}>{item.linkText}</a> : <p>{item.linkText}</p>}
                                     </div>
                                 </div>
                             ))}
