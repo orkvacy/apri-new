@@ -70,3 +70,22 @@ func TestMigrateDownUp(t *testing.T) {
 		t.Fatalf("site_settings row: n=%d err=%v", n, err)
 	}
 }
+
+func TestTablesUseUnicodeCI(t *testing.T) {
+	d := testdb.New(t)
+	var rows []struct {
+		Name string `db:"table_name"`
+		Coll string `db:"table_collation"`
+	}
+	if err := d.Select(&rows, "SELECT table_name, table_collation FROM information_schema.tables WHERE table_schema = DATABASE()"); err != nil {
+		t.Fatal(err)
+	}
+	if len(rows) == 0 {
+		t.Fatal("no tables")
+	}
+	for _, r := range rows {
+		if r.Coll != "utf8mb4_unicode_ci" {
+			t.Errorf("table %s collation = %q", r.Name, r.Coll)
+		}
+	}
+}

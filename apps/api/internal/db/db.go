@@ -60,7 +60,10 @@ func Migrate(d *sqlx.DB) error {
 	if err := m.Up(); err != nil && !errors.Is(err, migrate.ErrNoChange) {
 		return err
 	}
-	return nil
+	// schema_migrations is created by golang-migrate with the server default
+	// collation; align it with the rest of the schema.
+	_, err = d.Exec("ALTER TABLE schema_migrations CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci")
+	return err
 }
 
 // MigrateDown reverts all migrations.

@@ -3,11 +3,14 @@ package testdb
 
 import (
 	"context"
+	"fmt"
 	"os"
+	"strings"
 	"testing"
 
 	"apri/api/internal/db"
 
+	"github.com/go-sql-driver/mysql"
 	"github.com/jmoiron/sqlx"
 )
 
@@ -17,7 +20,10 @@ func New(t *testing.T) *sqlx.DB {
 	t.Helper()
 	dsn := os.Getenv("APRI_TEST_DSN")
 	if dsn == "" {
-		t.Skip("APRI_TEST_DSN not set")
+		t.Fatal("APRI_TEST_DSN not set")
+	}
+	if err := checkTestDBName(dsn); err != nil {
+		t.Fatal(err)
 	}
 	d, err := db.Open(dsn)
 	if err != nil {
@@ -49,4 +55,17 @@ func New(t *testing.T) *sqlx.DB {
 		t.Fatalf("migrate: %v", err)
 	}
 	return d
+}
+
+// checkTestDBName refuses DSNs whose database name does not end in _test,
+// since testdb.New drops every table.
+func checkTestDBName(dsn string) error {
+	cfg, err := mysql.ParseDSN(dsn)
+	if err != nil {
+		return fmt.Errorf("parse APRI_TEST_DSN: %w", err)
+	}
+	if !strings.HasSuffix(cfg.DBName, "_test") {
+		return fmt.Errorf("refusing to use database %q: name must end with _test", cfg.DBName)
+	}
+	return nil
 }
