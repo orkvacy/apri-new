@@ -16,6 +16,10 @@ export const legacyRedirects: LegacyRedirect[] = [
   ...sections.flatMap((s) => [r(`/${s}`, `/id/${s}`), r(`/${s}/:slug`, `/id/${s}/:slug`)]),
   // before /p/:slug
   ...sections.map((s) => r(`/p/${s}`, `/id/${s}`)),
+  // pages renamed by the data migration (before /p/:slug)
+  r('/p/about', '/id/tentang'),
+  r('/p/privacy-policy', '/id/p/kebijakan-privasi'),
+  r('/p/terms-of-service', '/id/p/syarat-ketentuan'),
   r('/p/:slug', '/id/p/:slug'),
   r('/posts/:slug', '/id/berita/:slug'),
   r('/category/:slug', '/id/berita?kategori=:slug'),

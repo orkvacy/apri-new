@@ -503,3 +503,115 @@ func TestMigrateFileFromPublicDir(t *testing.T) {
 		t.Errorf("MissingFiles = %v", rep.MissingFiles)
 	}
 }
+
+func TestMigrateUnservableFilesNotCopied(t *testing.T) {
+	e := newEnv(t)
+	pub := t.TempDir()
+	e.files.PublicDir = pub
+	for _, rel := range []string{"index.php", ".htaccess", "js/app.js", "x.php.jpg", "ok.png"} {
+		e.writeLegacy(t, rel, "DATA")
+	}
+	os.WriteFile(filepath.Join(pub, "shell.php"), []byte("<?php"), 0o644)
+	mustExec(t, e.src, "INSERT INTO authors (user_id, display_name, slug) VALUES (1,'E','e')")
+	mustExec(t, e.src, `INSERT INTO journals (title, slug, institution_name, cover_image, collaboration_letter_path, collaboration_certificate_path)
+	  VALUES ('J','j','U','index.php','js/app.js','shell.php'),('K','k','U','x.php.jpg','.htaccess','ok.png')`)
+	mustExec(t, e.src, `INSERT INTO posts (author_id, title, slug, content_html, status) VALUES
+	  (1,'P','p','<script src="/storage/js/app.js"></script><img src="/storage/ok.png">','published')`)
+	rep := e.run(t, false)
+	var cols []string
+	e.dst.Select(&cols, `SELECT CONCAT(slug,':',IFNULL(cover_image,'-'),':',IFNULL(collaboration_letter_path,'-'),':',IFNULL(collaboration_certificate_path,'-')) FROM journals ORDER BY slug`)
+	if strings.Join(cols, "|") != "j:-:-:-|k:-:-:/media/ok.png" {
+		t.Errorf("journal file columns = %v", cols)
+	}
+	var entries []string
+	filepath.Walk(e.newDir, func(p string, fi os.FileInfo, err error) error {
+		if err == nil && !fi.IsDir() {
+			entries = append(entries, filepath.Base(p))
+		}
+		return nil
+	})
+	if strings.Join(entries, ",") != "ok.png" {
+		t.Errorf("files in new storage = %v, want only ok.png", entries)
+	}
+	got := map[string]bool{}
+	for _, u := range rep.Unservable {
+		got[u.Table+"/"+u.Slug+"/"+u.Column+"/"+u.Path] = true
+	}
+	for _, w := range []string{
+		"journals/j/cover_image/index.php", "journals/j/collaboration_letter_path/js/app.js",
+		"journals/j/collaboration_certificate_path/shell.php", "journals/k/cover_image/x.php.jpg",
+		"journals/k/collaboration_letter_path/.htaccess", "posts/p/content_html/js/app.js",
+	} {
+		if !got[w] {
+			t.Errorf("Unservable missing %s (got %v)", w, rep.Unservable)
+		}
+	}
+	if len(rep.Unservable) != 6 {
+		t.Errorf("Unservable = %d entries, want 6", len(rep.Unservable))
+	}
+}
+
+func TestMigrateHTMLSrcsetAndLeftoverNote(t *testing.T) {
+	e := newEnv(t)
+	e.writeLegacy(t, "uploads/a.jpg", "A")
+	e.writeLegacy(t, "uploads/b.jpg", "B")
+	e.writeLegacy(t, "uploads/bg.png", "G")
+	mustExec(t, e.src, "INSERT INTO authors (user_id, display_name, slug) VALUES (1,'E','e')")
+	mustExec(t, e.src, `INSERT INTO posts (author_id, title, slug, content_html, status) VALUES (1,'P','p',
+	  '<img srcset="/storage/uploads/a.jpg 1x, http://www.localhost/storage/uploads/b.jpg 2x"><div style="background:url(/storage/uploads/bg.png)"></div><div data-x="/storage/uploads/zz.jpg"></div>','published')`)
+	rep := e.run(t, false)
+	var html string
+	e.dst.Get(&html, "SELECT content_html FROM posts WHERE slug='p'")
+	if !strings.Contains(html, `srcset="/media/uploads/a.jpg 1x, /media/uploads/b.jpg 2x"`) || !strings.Contains(html, "url(/media/uploads/bg.png)") {
+		t.Errorf("html = %s", html)
+	}
+	for _, f := range []string{"a.jpg", "b.jpg", "bg.png"} {
+		if _, err := os.Stat(filepath.Join(e.newDir, "uploads", f)); err != nil {
+			t.Errorf("not copied: %s", f)
+		}
+	}
+	found := false
+	for _, n := range rep.Notes {
+		if strings.Contains(n, "posts p content_html") && strings.Contains(n, "/storage/uploads/zz.jpg") {
+			found = true
+		}
+	}
+	if !found {
+		t.Errorf("no leftover note in %v", rep.Notes)
+	}
+}
+
+func TestMigrateMenuURLSchemes(t *testing.T) {
+	e := newEnv(t)
+	mustExec(t, e.src, "INSERT INTO menus (id, name, location) VALUES (1,'U','primary')")
+	mustExec(t, e.src, `INSERT INTO menu_items (menu_id, label, type, url, sort_order) VALUES
+	 (1,'js','custom_url','javascript:alert(1)',1),
+	 (1,'js2','custom_url',' JaVaScript:alert(1)',2),
+	 (1,'data','custom_url','data:text/html,x',3),
+	 (1,'proto','custom_url','//evil.com/x',4),
+	 (1,'mail','custom_url','mailto:a@b.co',5),
+	 (1,'tel','custom_url','tel:+62812',6),
+	 (1,'web','custom_url','https://contoh.com',7),
+	 (1,'anchor','custom_url','#top',8)`)
+	rep := e.run(t, false)
+	var labels []string
+	e.dst.Select(&labels, "SELECT label FROM menu_items ORDER BY sort_order")
+	if strings.Join(labels, ",") != "mail,tel,web,anchor" {
+		t.Errorf("migrated labels = %v", labels)
+	}
+	if s := rep.Tables["menu_items"]; s == nil || s.Skipped != 4 {
+		t.Errorf("menu_items stat = %+v", s)
+	}
+}
+
+func TestMigrateAboutPageForcedPublished(t *testing.T) {
+	e := newEnv(t)
+	mustExec(t, e.src, "INSERT INTO pages (title, slug, status, body_html, created_at) VALUES ('Tentang','about','draft','<p>a</p>','2026-01-02 03:04:05')")
+	e.run(t, false)
+	var st string
+	var pub *string
+	e.dst.QueryRow("SELECT status, DATE_FORMAT(published_at,'%Y-%m-%d %H:%i:%s') FROM pages WHERE slug='tentang'").Scan(&st, &pub)
+	if st != "published" || pub == nil || *pub != "2026-01-02 03:04:05" {
+		t.Errorf("about -> %s %v", st, pub)
+	}
+}

@@ -10,12 +10,17 @@ import (
 // TableStat counts what happened to the rows of one table.
 type TableStat struct{ Inserted, Updated, Skipped int }
 
+// UnservableFile is a referenced file that was not copied because its
+// extension is not served by the new site.
+type UnservableFile struct{ Table, Slug, Column, Path string }
+
 // Report summarises a Run.
 type Report struct {
 	Tables       map[string]*TableStat
-	Order        []string // tables in processing order
-	MissingFiles []string // legacy files referenced but not found, sorted
-	Notes        []string // why rows were skipped
+	Order        []string         // tables in processing order
+	MissingFiles []string         // legacy files referenced but not found, sorted
+	Unservable   []UnservableFile // files with a disallowed extension (not copied)
+	Notes        []string         // skipped rows and warnings
 	DryRun       bool
 }
 
@@ -53,9 +58,15 @@ func (r Report) Write(w io.Writer) {
 	fmt.Fprintf(tw, "TOTAL\t%d\t%d\t%d\n", ti, tu, ts)
 	tw.Flush()
 	if len(r.Notes) > 0 {
-		fmt.Fprintf(w, "\nSkipped rows (%d):\n", len(r.Notes))
+		fmt.Fprintf(w, "\nNotes (%d):\n", len(r.Notes))
 		for _, n := range r.Notes {
 			fmt.Fprintf(w, "  - %s\n", n)
+		}
+	}
+	if len(r.Unservable) > 0 {
+		fmt.Fprintf(w, "\nUnservable files, not copied (%d):\n", len(r.Unservable))
+		for _, u := range r.Unservable {
+			fmt.Fprintf(w, "  - %s %s %s: %s\n", u.Table, u.Slug, u.Column, u.Path)
 		}
 	}
 	if len(r.MissingFiles) > 0 {

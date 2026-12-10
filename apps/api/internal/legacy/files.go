@@ -33,6 +33,34 @@ type DiskCopier struct {
 	NewDir    string // new STORAGE_DIR
 }
 
+// servableExt are the extensions the new site serves (mirrors internal/media).
+var servableExt = map[string]bool{
+	"jpg": true, "jpeg": true, "png": true, "webp": true, "gif": true,
+	"svg": true, "pdf": true, "doc": true, "docx": true,
+}
+
+// executableExt must not appear as an inner extension (x.php.jpg).
+var executableExt = map[string]bool{
+	"php": true, "phtml": true, "phar": true, "cgi": true, "asp": true, "aspx": true, "jsp": true,
+	"sh": true, "exe": true, "js": true, "html": true, "htm": true, "htaccess": true,
+}
+
+// Servable reports whether rel has an allowed media extension and no
+// executable inner extension. Only such files are ever copied.
+func Servable(rel string) bool {
+	name := strings.ToLower(rel[strings.LastIndex(rel, "/")+1:])
+	parts := strings.Split(name, ".")
+	if len(parts) < 2 || !servableExt[parts[len(parts)-1]] {
+		return false
+	}
+	for _, p := range parts[:len(parts)-1] {
+		if executableExt[p] {
+			return false
+		}
+	}
+	return !strings.HasPrefix(name, ".")
+}
+
 // validRel mirrors media.validRel: clean, relative, slash-separated, no traversal.
 func validRel(rel string) bool {
 	if rel == "" || strings.HasPrefix(rel, "/") || strings.ContainsAny(rel, "\\\x00") {
@@ -76,6 +104,9 @@ func (c DiskCopier) Exists(rel string) bool {
 func (c DiskCopier) Copy(rel string) (string, error) {
 	if !validRel(rel) {
 		return "", fmt.Errorf("%w: invalid path %q", ErrMissing, rel)
+	}
+	if !Servable(rel) {
+		return "", fmt.Errorf("%w: extension not allowed: %s", ErrMissing, rel)
 	}
 	url := "/media/" + rel
 	srcFile, sfi, ok := c.srcPath(rel)

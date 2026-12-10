@@ -9,6 +9,9 @@ import (
 // "/id" locale prefix: legacy path -> new path.
 var exactMap = map[string]string{
 	"/about":                "/tentang",
+	"/p/about":              "/tentang",
+	"/p/privacy-policy":     "/p/kebijakan-privasi",
+	"/p/terms-of-service":   "/p/syarat-ketentuan",
 	"/contact":              "/kontak",
 	"/artikel":              "/berita",
 	"/search":               "/berita",

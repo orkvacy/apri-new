@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"regexp"
 	"sort"
 	"strings"
 	"time"
@@ -68,7 +69,11 @@ type runner struct {
 	copied map[string]string          // rel -> "/media/rel" ("" = missing)
 	missed map[string]bool
 	now    time.Time
+
+	curTable, curSlug, curCol string // context for report entries
 }
+
+func (r *runner) at(table, slug, col string) { r.curTable, r.curSlug, r.curCol = table, slug, col }
 
 // Run migrates every supported table. It is idempotent: slugged rows are
 // upserted by slug, redirects by from_path, menu items by (location, parent,
@@ -196,6 +201,10 @@ func (r *runner) splitRef(v string) (rel, external string) {
 // copyRel copies one legacy file (or just checks it on a dry run) and returns
 // its new URL, or "" when the file is missing.
 func (r *runner) copyRel(rel string) (string, error) {
+	if !Servable(rel) {
+		r.rep.Unservable = append(r.rep.Unservable, UnservableFile{r.curTable, r.curSlug, r.curCol, rel})
+		return "", nil
+	}
 	if u, ok := r.copied[rel]; ok {
 		return u, nil
 	}
@@ -257,7 +266,11 @@ func (r *runner) html(v any) (any, error) {
 			return nil, err
 		}
 	}
-	return RewriteHTML(s, r.opts.LegacyBaseURL), nil
+	out := RewriteHTML(s, r.opts.LegacyBaseURL)
+	for _, l := range LeftoverStorage(out, r.opts.LegacyBaseURL) {
+		r.rep.note("%s %s %s: leftover /storage/ reference not rewritten: %s", r.curTable, r.curSlug, r.curCol, l)
+	}
+	return out, nil
 }
 
 func jsonVal(v any) any {
@@ -467,12 +480,22 @@ func (r *runner) slugTable(tx *sqlx.Tx, sp spec) error {
 		names := []string{"slug"}
 		vals := []any{slug}
 		for _, c := range sp.cols {
+			r.at(sp.table, slug, c.dst)
 			v, err := r.convert(c, rw)
 			if err != nil {
 				return err
 			}
 			if c.kind == kStatus && sp.draftSlugs[orig] {
 				v = "draft"
+			}
+			if sp.table == "pages" && orig == "about" {
+				// about becomes the /tentang page: always published
+				if c.dst == "status" {
+					v = "published"
+				}
+				if c.dst == "published_at" && v == nil {
+					v = r.ts(rw, "created_at", r.now)
+				}
 			}
 			names = append(names, c.dst)
 			vals = append(vals, v)
@@ -556,6 +579,7 @@ func (r *runner) posts(tx *sqlx.Tx) error {
 				published = pub
 			}
 		}
+		r.at("posts", slug, "content_html")
 		html, err := r.html(rw.val("content_html"))
 		if err != nil {
 			return err
@@ -563,6 +587,7 @@ func (r *runner) posts(tx *sqlx.Tx) error {
 		if html == nil {
 			html = ""
 		}
+		r.at("posts", slug, "featured_image")
 		feat, err := r.file(rw.val("featured_image"))
 		if err != nil {
 			return err
@@ -628,6 +653,7 @@ func (r *runner) siteSettings(tx *sqlx.Tx) error {
 		dst *any
 		col string
 	}{{&logo, "logo_path"}, {&logoAlt, "logo_alt_path"}, {&favicon, "favicon_path"}, {&og, "default_og_image_path"}} {
+		r.at("site_settings", "1", x.col)
 		if *x.dst, err = r.file(rw.val(x.col)); err != nil {
 			return err
 		}
@@ -667,34 +693,57 @@ func (r *runner) siteSettings(tx *sqlx.Tx) error {
 
 // ---- menus ---------------------------------------------------------------
 
+var schemeRE = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9+.-]*:`)
+
 // localize converts a legacy URL to the new site's form: absolute links to
-// the legacy site become local paths, local paths go through MapPath, other
-// URLs and "#" anchors are kept.
-func (r *runner) localize(raw string) string {
+// the legacy site become local paths, local paths go through MapPath, "#"
+// anchors and http, https, mailto and tel URLs are kept. Anything else
+// (javascript:, data:, scheme-relative //host, control characters) is
+// rejected (ok=false).
+func (r *runner) localize(raw string) (string, bool) {
 	u := strings.TrimSpace(raw)
-	if strings.HasPrefix(u, "http://") || strings.HasPrefix(u, "https://") {
-		pu, err := url.Parse(u)
-		if err != nil || pu.Host != legacyHost(r.opts.LegacyBaseURL) {
-			return u
-		}
-		u = pu.EscapedPath()
-		if u == "" {
-			u = "/"
-		}
-		if pu.RawQuery != "" {
-			u += "?" + pu.RawQuery
+	if u == "" {
+		return "#", true
+	}
+	for _, c := range u {
+		if c < 0x20 || c == 0x7f {
+			return "", false
 		}
 	}
-	if u == "" || strings.HasPrefix(u, "#") || strings.Contains(u, ":") && !strings.HasPrefix(u, "/") {
-		if u == "" {
-			return "#"
+	if strings.HasPrefix(u, "//") || strings.HasPrefix(u, "/\\") {
+		return "", false
+	}
+	if m := schemeRE.FindString(u); m != "" {
+		switch strings.ToLower(strings.TrimSuffix(m, ":")) {
+		case "mailto", "tel":
+			return u, true
+		case "http", "https":
+			pu, err := url.Parse(u)
+			if err != nil {
+				return "", false
+			}
+			lh := strings.TrimPrefix(strings.ToLower(legacyHost(r.opts.LegacyBaseURL)), "www.")
+			if lh == "" || strings.TrimPrefix(strings.ToLower(pu.Host), "www.") != lh {
+				return u, true
+			}
+			u = pu.EscapedPath()
+			if u == "" {
+				u = "/"
+			}
+			if pu.RawQuery != "" {
+				u += "?" + pu.RawQuery
+			}
+		default:
+			return "", false
 		}
-		return u
+	}
+	if strings.HasPrefix(u, "#") {
+		return u, true
 	}
 	if !strings.HasPrefix(u, "/") {
 		u = "/" + u
 	}
-	return MapPath(u)
+	return MapPath(u), true
 }
 
 func (r *runner) menuURL(rw row, cats, posts map[int64]string) (string, bool) {
@@ -704,19 +753,19 @@ func (r *runner) menuURL(rw row, cats, posts map[int64]string) (string, bool) {
 		if !ok {
 			return "", false
 		}
-		return r.localize(path), true
+		return r.localize(path)
 	case "category":
 		if s := cats[rw.i64("linked_category_id")]; s != "" {
-			return r.localize("/category/" + s), true
+			return r.localize("/category/" + url.PathEscape(s))
 		}
-		return r.localize("/category"), true
+		return r.localize("/category")
 	case "post":
 		if s := posts[rw.i64("linked_post_id")]; s != "" {
-			return r.localize("/posts/" + s), true
+			return r.localize("/posts/" + url.PathEscape(s))
 		}
 		return "", false
 	}
-	return r.localize(rw.str("url")), true
+	return r.localize(rw.str("url"))
 }
 
 func (r *runner) menuItems(tx *sqlx.Tx) error {
@@ -798,7 +847,7 @@ func (r *runner) menuItems(tx *sqlx.Tx) error {
 func (r *runner) menuItem(tx *sqlx.Tx, it row, location string, parent any, cats, posts map[int64]string) error {
 	u, ok := r.menuURL(it, cats, posts)
 	if !ok {
-		r.skip("menu_items", "legacy id %d (%s): unresolvable link (type %s, route %q)", it.i64("id"), it.str("label"), it.str("type"), it.str("route_name"))
+		r.skip("menu_items", "legacy id %d (%s): unresolvable or unsafe link (type %s, route %q, url %q)", it.i64("id"), it.str("label"), it.str("type"), it.str("route_name"), it.str("url"))
 		return nil
 	}
 	if len(u) > 512 {
@@ -851,7 +900,10 @@ func (r *runner) redirects(tx *sqlx.Tx) error {
 		if from != "" && !strings.HasPrefix(from, "/") {
 			from = "/" + from
 		}
-		to := r.localize(rw.str("to_url"))
+		to, toOK := r.localize(rw.str("to_url"))
+		if !toOK {
+			to = ""
+		}
 		code := rw.i64("status_code")
 		switch {
 		case !localPath(from) || len(from) > 191:

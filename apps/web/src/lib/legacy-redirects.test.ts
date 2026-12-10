@@ -40,6 +40,9 @@ const table: [string, string][] = [
   ['/p/aktivitas', '/id/aktivitas'],
   ['/p/kerjasama', '/id/kerjasama'],
   ['/p/anggota', '/id/anggota'],
+  ['/p/about', '/id/tentang'],
+  ['/p/privacy-policy', '/id/p/kebijakan-privasi'],
+  ['/p/terms-of-service', '/id/p/syarat-ketentuan'],
   ['/p/halaman-lain', '/id/p/halaman-lain'],
   ['/posts/abc', '/id/berita/abc'],
   ['/category/abc', '/id/berita?kategori=abc'],
@@ -66,7 +69,7 @@ describe('legacyRedirects', () => {
 
   it('registers /p/<section> before /p/:slug', () => {
     const idx = (s: string) => legacyRedirects.findIndex((r) => r.source === s);
-    for (const s of ['jurnal', 'penelitian', 'aktivitas', 'kerjasama', 'anggota']) {
+    for (const s of ['jurnal', 'penelitian', 'aktivitas', 'kerjasama', 'anggota', 'about', 'privacy-policy', 'terms-of-service']) {
       expect(idx(`/p/${s}`)).toBeGreaterThanOrEqual(0);
       expect(idx(`/p/${s}`)).toBeLessThan(idx('/p/:slug'));
     }
