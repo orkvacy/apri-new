@@ -15,6 +15,7 @@ type Config struct {
 	WebOrigin        string
 	LegacyDSN        string
 	LegacyStorageDir string
+	LegacyPublicDir  string
 	LegacyBaseURL    string
 	// TrustProxy enables X-Forwarded-For/X-Real-IP handling (env TRUST_PROXY).
 	// Enable only behind a reverse proxy that overwrites those headers.
@@ -40,6 +41,7 @@ func Load() (Config, error) {
 		WebOrigin:        os.Getenv("WEB_ORIGIN"),
 		LegacyDSN:        os.Getenv("LEGACY_DSN"),
 		LegacyStorageDir: os.Getenv("LEGACY_STORAGE_DIR"),
+		LegacyPublicDir:  os.Getenv("LEGACY_PUBLIC_DIR"),
 		LegacyBaseURL:    os.Getenv("LEGACY_BASE_URL"),
 		TrustProxy:       trustProxy,
 	}, nil

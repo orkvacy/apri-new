@@ -30,8 +30,16 @@ var sections = []string{"jurnal", "penelitian", "aktivitas", "kerjasama", "anggo
 // pageSlugAlias renames legacy pages whose URL Task 10 redirects to a
 // different page slug (so /privacy-policy -> /p/kebijakan-privasi resolves).
 var pageSlugAlias = map[string]string{
+	"about":            "tentang",
 	"privacy-policy":   "kebijakan-privasi",
 	"terms-of-service": "syarat-ketentuan",
+}
+
+// staticRouteSlugs are legacy page slugs that collide with static routes of
+// the new site; such pages are imported as draft.
+var staticRouteSlugs = map[string]bool{
+	"home": true, "jurnal": true, "penelitian": true, "aktivitas": true, "kerjasama": true,
+	"anggota": true, "contact": true, "kontak": true, "faq": true, "berita": true, "blog": true, "tentang": true,
 }
 
 // MapPath maps a legacy site path to the equivalent path of the new site,
@@ -136,12 +144,11 @@ var routePaths = map[string]string{
 }
 
 // menuLocations maps legacy menus.location to the new menu_items.location.
-// "primary" is the main navbar; "canvas" is the off-canvas/secondary menu and
-// goes to the footer.
+// "primary" is the main navbar. "canvas" duplicates it and is skipped (reported);
+// the footer menu is left for the admin to fill.
 var menuLocations = map[string]string{
 	"primary": "header",
 	"header":  "header",
-	"canvas":  "footer",
 	"footer":  "footer",
 }
 

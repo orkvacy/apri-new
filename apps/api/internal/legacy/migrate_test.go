@@ -308,7 +308,10 @@ func TestMigrateSettingsMenusRedirectsPages(t *testing.T) {
 	mustExec(t, e.src, `INSERT INTO pages (title, slug, status, body_html, published_at) VALUES
 	 ('Privasi','privacy-policy','published','<p>x</p>','2026-01-01 00:00:00'),
 	 ('Syarat','terms-of-service','draft','<p>y</p>',NULL),
-	 ('Tentang','about','published','<p>z</p>',NULL)`)
+	 ('Tentang','about','published','<p>z</p>',NULL),
+	 ('Lama','tentang','published','<p>old</p>',NULL),
+	 ('Beranda','home','published','<p>h</p>',NULL),
+	 ('Halaman','halaman-x','published','<p>h</p>',NULL)`)
 	rep := e.run(t, false)
 
 	var name string
@@ -350,7 +353,6 @@ func TestMigrateSettingsMenusRedirectsPages(t *testing.T) {
 		got = append(got, fmt.Sprintf("%s:%s=%s%s", i.Location, i.Label, i.URL, par))
 	}
 	wantItems := []string{
-		"footer:Kontak=/kontak",
 		"header:Beranda=/",
 		"header:Anak=/berita/x<Tentang",
 		"header:Tentang=/tentang",
@@ -363,7 +365,7 @@ func TestMigrateSettingsMenusRedirectsPages(t *testing.T) {
 	if sortStrings(got) != sortStrings(wantItems) {
 		t.Errorf("menu items:\n got %v\nwant %v", got, wantItems)
 	}
-	if s := rep.Tables["menu_items"]; s == nil || s.Inserted != 7 || s.Skipped != 2 {
+	if s := rep.Tables["menu_items"]; s == nil || s.Inserted != 6 || s.Skipped != 3 {
 		t.Errorf("menu_items stat = %+v", s)
 	}
 
@@ -386,13 +388,23 @@ func TestMigrateSettingsMenusRedirectsPages(t *testing.T) {
 
 	var slugs []string
 	e.dst.Select(&slugs, "SELECT slug FROM pages ORDER BY slug")
-	if strings.Join(slugs, ",") != "about,kebijakan-privasi,syarat-ketentuan" {
+	if strings.Join(slugs, ",") != "halaman-x,home,kebijakan-privasi,syarat-ketentuan,tentang" {
 		t.Errorf("page slugs = %v", slugs)
 	}
 	var st string
 	e.dst.Get(&st, "SELECT status FROM pages WHERE slug='syarat-ketentuan'")
 	if st != "draft" {
 		t.Errorf("page status = %s", st)
+	}
+	var sts []string
+	e.dst.Select(&sts, "SELECT CONCAT(slug,'=',status) FROM pages WHERE slug IN ('tentang','home','halaman-x','kebijakan-privasi') ORDER BY slug")
+	if strings.Join(sts, ",") != "halaman-x=published,home=draft,kebijakan-privasi=published,tentang=published" {
+		t.Errorf("page statuses = %v", sts)
+	}
+	var body string
+	e.dst.Get(&body, "SELECT body_html FROM pages WHERE slug='tentang'")
+	if body != "<p>z</p>" {
+		t.Errorf("tentang body = %q (about must win)", body)
 	}
 }
 
@@ -467,5 +479,27 @@ func TestMigrateDryRunWritesNothing(t *testing.T) {
 	wantMissing := map[string]bool{"journals/gone.jpg": true, "z.jpg": true}
 	if len(rep.MissingFiles) != 2 || !wantMissing[rep.MissingFiles[0]] || !wantMissing[rep.MissingFiles[1]] {
 		t.Errorf("dry-run MissingFiles = %v", rep.MissingFiles)
+	}
+}
+
+func TestMigrateFileFromPublicDir(t *testing.T) {
+	e := newEnv(t)
+	pub := t.TempDir()
+	e.files.PublicDir = pub
+	p := filepath.Join(pub, "themes", "katen", "x.jpg")
+	os.MkdirAll(filepath.Dir(p), 0o755)
+	os.WriteFile(p, []byte("PUB"), 0o644)
+	mustExec(t, e.src, "INSERT INTO journals (title, slug, institution_name, cover_image) VALUES ('J','j','U','themes/katen/x.jpg'),('K','k','U','themes/katen/none.jpg')")
+	rep := e.run(t, false)
+	var c *string
+	e.dst.Get(&c, "SELECT cover_image FROM journals WHERE slug='j'")
+	if c == nil || *c != "/media/themes/katen/x.jpg" {
+		t.Errorf("cover = %v", c)
+	}
+	if b, err := os.ReadFile(filepath.Join(e.newDir, "themes", "katen", "x.jpg")); err != nil || string(b) != "PUB" {
+		t.Errorf("copied: %q %v", b, err)
+	}
+	if len(rep.MissingFiles) != 1 || rep.MissingFiles[0] != "themes/katen/none.jpg" {
+		t.Errorf("MissingFiles = %v", rep.MissingFiles)
 	}
 }

@@ -2,7 +2,8 @@
 // and public-disk files) into the new platform. It is repeatable: rows are
 // upserted by slug. Use -dry-run first; it writes nothing and copies no files.
 //
-// Environment: LEGACY_DSN, DATABASE_DSN, LEGACY_STORAGE_DIR, STORAGE_DIR,
+// Environment: LEGACY_DSN, DATABASE_DSN, LEGACY_STORAGE_DIR, LEGACY_PUBLIC_DIR
+// (optional fallback, Laravel public/), STORAGE_DIR,
 // LEGACY_BASE_URL (the old site's public URL, e.g. https://apri.or.id).
 package main
 
@@ -50,7 +51,7 @@ func main() {
 	}
 	defer dst.Close()
 
-	files := legacy.DiskCopier{LegacyDir: cfg.LegacyStorageDir, NewDir: cfg.StorageDir}
+	files := legacy.DiskCopier{LegacyDir: cfg.LegacyStorageDir, PublicDir: cfg.LegacyPublicDir, NewDir: cfg.StorageDir}
 	rep, err := legacy.Run(context.Background(), src, dst, files, legacy.Options{
 		LegacyBaseURL: cfg.LegacyBaseURL, DryRun: *dry,
 	})

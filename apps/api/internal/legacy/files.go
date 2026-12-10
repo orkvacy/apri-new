@@ -29,6 +29,7 @@ type existsChecker interface {
 // DiskCopier copies between two directories on the local filesystem.
 type DiskCopier struct {
 	LegacyDir string // Laravel storage/app/public
+	PublicDir string // optional Laravel public/ dir, tried when LegacyDir lacks the file
 	NewDir    string // new STORAGE_DIR
 }
 
@@ -45,8 +46,20 @@ func validRel(rel string) bool {
 	return true
 }
 
-func (c DiskCopier) srcPath(rel string) string {
-	return filepath.Join(c.LegacyDir, filepath.FromSlash(rel))
+// srcPath returns the first existing regular file for rel (storage dir first,
+// then public dir). When none exists it returns the storage path and false.
+func (c DiskCopier) srcPath(rel string) (string, os.FileInfo, bool) {
+	first := filepath.Join(c.LegacyDir, filepath.FromSlash(rel))
+	for _, dir := range []string{c.LegacyDir, c.PublicDir} {
+		if dir == "" {
+			continue
+		}
+		p := filepath.Join(dir, filepath.FromSlash(rel))
+		if fi, err := os.Stat(p); err == nil && fi.Mode().IsRegular() {
+			return p, fi, true
+		}
+	}
+	return first, nil, false
 }
 
 // Exists reports whether the legacy file exists and is a regular file.
@@ -54,8 +67,8 @@ func (c DiskCopier) Exists(rel string) bool {
 	if !validRel(rel) {
 		return false
 	}
-	fi, err := os.Stat(c.srcPath(rel))
-	return err == nil && fi.Mode().IsRegular()
+	_, _, ok := c.srcPath(rel)
+	return ok
 }
 
 // Copy implements FileCopier. An existing destination file of the same size is
@@ -65,12 +78,9 @@ func (c DiskCopier) Copy(rel string) (string, error) {
 		return "", fmt.Errorf("%w: invalid path %q", ErrMissing, rel)
 	}
 	url := "/media/" + rel
-	sfi, err := os.Stat(c.srcPath(rel))
-	if err != nil || !sfi.Mode().IsRegular() {
-		if err == nil || errors.Is(err, os.ErrNotExist) {
-			return "", fmt.Errorf("%w: %s", ErrMissing, rel)
-		}
-		return "", err
+	srcFile, sfi, ok := c.srcPath(rel)
+	if !ok {
+		return "", fmt.Errorf("%w: %s", ErrMissing, rel)
 	}
 	dst := filepath.Join(c.NewDir, filepath.FromSlash(rel))
 	if dfi, err := os.Stat(dst); err == nil && dfi.Size() == sfi.Size() {
@@ -79,7 +89,7 @@ func (c DiskCopier) Copy(rel string) (string, error) {
 	if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
 		return "", err
 	}
-	in, err := os.Open(c.srcPath(rel))
+	in, err := os.Open(srcFile)
 	if err != nil {
 		return "", err
 	}

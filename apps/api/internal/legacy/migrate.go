@@ -360,7 +360,8 @@ type spec struct {
 	table      string
 	cols       []col
 	slugAlias  map[string]string
-	withParent bool // categories: second pass sets parent_id
+	withParent bool            // categories: second pass sets parent_id
+	draftSlugs map[string]bool // legacy slugs imported with status draft
 }
 
 func p(name string, max ...int) col {
@@ -386,7 +387,7 @@ var (
 		p("name"), p("description"), sortOrder(), active(),
 	}}
 	tagsSpec  = spec{table: "tags", cols: []col{p("name")}}
-	pagesSpec = spec{table: "pages", slugAlias: pageSlugAlias, cols: []col{
+	pagesSpec = spec{table: "pages", slugAlias: pageSlugAlias, draftSlugs: staticRouteSlugs, cols: []col{
 		p("title"), {dst: "status", src: "status", kind: kStatus}, p("excerpt"),
 		{dst: "body_html", src: "body_html", kind: kHTML}, p("meta_title"), p("meta_description"),
 		f("og_image"), p("published_at"),
@@ -443,8 +444,19 @@ func (r *runner) slugTable(tx *sqlx.Tx, sp spec) error {
 	if err != nil {
 		return err
 	}
+	hasAbout := false
+	if sp.table == "pages" {
+		for _, rw := range rows {
+			hasAbout = hasAbout || strings.TrimSpace(rw.str("slug")) == "about"
+		}
+	}
 	for _, rw := range rows {
-		slug := strings.TrimSpace(rw.str("slug"))
+		orig := strings.TrimSpace(rw.str("slug"))
+		slug := orig
+		if hasAbout && orig == "tentang" {
+			r.skip(sp.table, "legacy id %d: slug tentang superseded by about", rw.i64("id"))
+			continue
+		}
 		if a, ok := sp.slugAlias[slug]; ok {
 			slug = a
 		}
@@ -458,6 +470,9 @@ func (r *runner) slugTable(tx *sqlx.Tx, sp spec) error {
 			v, err := r.convert(c, rw)
 			if err != nil {
 				return err
+			}
+			if c.kind == kStatus && sp.draftSlugs[orig] {
+				v = "draft"
 			}
 			names = append(names, c.dst)
 			vals = append(vals, v)
