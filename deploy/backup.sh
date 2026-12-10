@@ -29,12 +29,25 @@ DB_PORT="${HOSTPORT##*:}"; [ "$DB_PORT" = "$HOSTPORT" ] && DB_PORT=3306
 mkdir -p "$BACKUP_DIR"
 STAMP="$(date +%Y%m%d-%H%M%S)"
 CNF="$(mktemp)"
-trap 'rm -f "$CNF"' EXIT
-printf '[client]\nuser=%s\npassword=%s\nhost=%s\nport=%s\n' "$DB_USER" "$DB_PASS" "$DB_HOST" "$DB_PORT" > "$CNF"
+DB_TMP="$BACKUP_DIR/db-$STAMP.sql.gz.tmp"
+ST_TMP="$BACKUP_DIR/storage-$STAMP.tar.gz.tmp"
+trap 'rm -f "$CNF" "$DB_TMP" "$ST_TMP"' EXIT
 
-mysqldump --defaults-extra-file="$CNF" --single-transaction --routines --default-character-set=utf8mb4 "$DB_NAME" \
-  | gzip > "$BACKUP_DIR/db-$STAMP.sql.gz"
-tar -czf "$BACKUP_DIR/storage-$STAMP.tar.gz" -C "$(dirname "$STORAGE_DIR")" "$(basename "$STORAGE_DIR")"
-
+# Retensi dijalankan lebih dulu agar tetap berjalan walau backup gagal.
 find "$BACKUP_DIR" -maxdepth 1 -type f \( -name 'db-*.sql.gz' -o -name 'storage-*.tar.gz' \) -mtime +"$RETENTION_DAYS" -delete
+
+# Password dikutip; escape \ dan " (format file opsi MySQL).
+ESC_PASS="${DB_PASS//\\/\\\\}"; ESC_PASS="${ESC_PASS//\"/\\\"}"
+printf '[client]\nuser=%s\npassword="%s"\nhost=%s\nport=%s\n' "$DB_USER" "$ESC_PASS" "$DB_HOST" "$DB_PORT" > "$CNF"
+
+mysqldump --defaults-extra-file="$CNF" --single-transaction --no-tablespaces --routines --default-character-set=utf8mb4 "$DB_NAME" \
+  | gzip > "$DB_TMP"
+
+# tar exit 1 = "file changed as we read it" (diterima); >=2 = gagal.
+rc=0
+tar -czf "$ST_TMP" -C "$(dirname "$STORAGE_DIR")" "$(basename "$STORAGE_DIR")" || rc=$?
+[ "$rc" -le 1 ] || { echo "tar gagal (exit $rc)" >&2; exit "$rc"; }
+
+mv "$DB_TMP" "$BACKUP_DIR/db-$STAMP.sql.gz"
+mv "$ST_TMP" "$BACKUP_DIR/storage-$STAMP.tar.gz"
 echo "backup selesai: $STAMP"

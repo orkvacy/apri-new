@@ -6,30 +6,43 @@ Dokumen ini adalah checklist berurutan. Jangan melompati langkah. Domain contoh:
 
 ```bash
 sudo useradd --system --home /opt/apri --shell /usr/sbin/nologin apri
-sudo mkdir -p /opt/apri /etc/apri /var/lib/apri/storage /var/backups/apri
-# deploy kode ke /opt/apri (git clone), lalu:
+sudo mkdir -p /opt/apri /etc/apri /var/lib/apri/storage /var/backups/apri /var/www/certbot
+# deploy kode ke /opt/apri (git clone), lalu salin env DULU dan isi nilai aslinya:
+sudo cp /opt/apri/deploy/api.env.example /etc/apri/api.env
+sudo cp /opt/apri/deploy/web.env.example /etc/apri/web.env
+sudo chown root:apri /etc/apri/*.env && sudo chmod 640 /etc/apri/*.env
+sudo nano /etc/apri/api.env /etc/apri/web.env
+sudo chown -R apri:apri /var/lib/apri /opt/apri
+sudo chmod +x /opt/apri/deploy/backup.sh
+
+# build API
 cd /opt/apri/apps/api && go build -o /opt/apri/bin/apri-api ./cmd/api \
   && go build -o /opt/apri/bin/create-admin ./cmd/create-admin \
   && go build -o /opt/apri/bin/migrate-legacy ./cmd/migrate-legacy
-set -a; . /etc/apri/web.env; set +a   # (setelah langkah env di bawah) variabel dibutuhkan saat build
-cd /opt/apri/apps/web && npm ci && npm run build
-sudo cp /opt/apri/deploy/api.env.example /etc/apri/api.env   # isi nilai asli
-sudo cp /opt/apri/deploy/web.env.example /etc/apri/web.env   # isi nilai asli
-sudo chown root:apri /etc/apri/*.env && sudo chmod 640 /etc/apri/*.env
-sudo chown -R apri:apri /var/lib/apri /opt/apri
-sudo chmod +x /opt/apri/deploy/backup.sh
+
+# build web: npm ci TANPA NODE_ENV=production (devDependencies seperti typescript dibutuhkan build);
+# lalu ekspor hanya 3 variabel ini, karena rewrite & URL situs tertanam saat build.
+cd /opt/apri/apps/web && npm ci
+export API_INTERNAL_URL=http://127.0.0.1:8080 NEXT_PUBLIC_SITE_URL=https://apri.example PUBLIC_BASE_URL=https://apri.example
+npm run build
 ```
 
-Buat database `new-apri` (utf8mb4, collation `utf8mb4_unicode_ci`) dan user MySQL khusus. Isi `DATABASE_DSN`, `PUBLIC_BASE_URL`, `WEB_ORIGIN` di `/etc/apri/api.env`, serta `NEXT_PUBLIC_SITE_URL` dan `PUBLIC_BASE_URL` di `/etc/apri/web.env`. `APP_ENV=production` membuat cookie sesi `Secure` (wajib HTTPS). `TRUST_PROXY=true` hanya benar bila Nginx dipasang sesuai `deploy/nginx-apri.conf`.
+Buat database `new-apri` (utf8mb4, collation `utf8mb4_unicode_ci`) dan user MySQL khusus. Isi `DATABASE_DSN`, `PUBLIC_BASE_URL`, `WEB_ORIGIN` di `/etc/apri/api.env`, serta `NEXT_PUBLIC_SITE_URL` dan `PUBLIC_BASE_URL` di `/etc/apri/web.env` (nilai sama dengan yang diekspor saat build). `APP_ENV=production` membuat cookie sesi `Secure` (wajib HTTPS). `TRUST_PROXY=true` hanya benar bila Nginx dipasang sesuai `deploy/nginx-apri.conf` (menimpa `X-Real-IP`, `True-Client-IP`, `X-Forwarded-For`).
 
-Verifikasi Nginx (belum bisa dijalankan di mesin pengembangan, ini langkah VPS):
+Nginx dan TLS (alur webroot; ini langkah VPS, belum bisa diuji di mesin pengembangan):
 
 ```bash
 sudo cp /opt/apri/deploy/nginx-apri.conf /etc/nginx/sites-available/apri   # ganti apri.example
-sudo certbot certonly --nginx -d apri.example -d www.apri.example
+# 1. Bootstrap: aktifkan HANYA blok port 80 (komentari dua blok `listen 443`), lalu:
 sudo ln -s /etc/nginx/sites-available/apri /etc/nginx/sites-enabled/apri
-sudo nginx -t
+sudo nginx -t && sudo systemctl reload nginx
+# 2. Terbitkan sertifikat:
+sudo certbot certonly --webroot -w /var/www/certbot -d apri.example -d www.apri.example
+# 3. Aktifkan kembali blok 443, lalu:
+sudo nginx -t && sudo systemctl reload nginx
 ```
+
+Pasang unit systemd: `sudo cp /opt/apri/deploy/apri-*.service /etc/systemd/system/ && sudo systemctl daemon-reload`.
 
 ## 1. Backup data Laravel (DB dan storage)
 
@@ -54,7 +67,7 @@ Setelah skema terbentuk, kembalikan `AUTO_MIGRATE=false` dan `sudo systemctl res
 
 ## 3. `migrate-legacy -dry-run` dan review laporan
 
-Siapkan variabel (boleh dalam satu sesi shell; jangan ditulis ke riwayat bila berisi password, atau pakai file env):
+Siapkan `/etc/apri/legacy.env` (hapus setelah cutover) berisi variabel berikut:
 
 ```
 LEGACY_DSN             DSN baca-saja ke database Laravel
@@ -67,24 +80,23 @@ LEGACY_BASE_URL        DOMAIN PRODUKSI LAMA yang sebenarnya, mis. https://www.do
 ```
 
 ```bash
-sudo -u apri env $(grep -v '^#' /etc/apri/api.env | xargs) \
-  LEGACY_DSN=... LEGACY_STORAGE_DIR=... LEGACY_PUBLIC_DIR=... LEGACY_BASE_URL=https://DOMAIN-LAMA \
-  /opt/apri/bin/migrate-legacy -dry-run | tee ~/migrate-dry-run.txt
+# api.env berisi DATABASE_DSN & STORAGE_DIR; tambahkan variabel LEGACY_* (bagian yang di-komentar di api.env.example)
+# ke /etc/apri/api.env SEMENTARA, atau ke file terpisah /etc/apri/legacy.env (chmod 640 root:apri) dan source keduanya.
+sudo -u apri bash -c 'set -a; . /etc/apri/api.env; . /etc/apri/legacy.env; set +a; exec /opt/apri/bin/migrate-legacy -dry-run' | tee ~/migrate-dry-run.txt
 ```
 
 Dry-run tidak menulis data dan tidak menyalin berkas. **Pemilik situs harus mereview laporan** (jumlah per entitas, berkas hilang, halaman dilewati, peringatan) dan menyetujui sebelum lanjut. Bila ada masalah, perbaiki di sumber atau laporkan ke developer, lalu ulangi dry-run.
 
 ## 4. Jalankan migrasi sungguhan
 
-Perintah sama dengan langkah 3 tanpa `-dry-run`. Simpan keluarannya (`| tee ~/migrate-run.txt`). Bila gagal di tengah, lihat bagian Rollback.
+Perintah sama dengan langkah 3 tanpa `-dry-run` (`exec /opt/apri/bin/migrate-legacy`). Simpan keluarannya (`| tee ~/migrate-run.txt`). Bila gagal di tengah, lihat bagian Rollback.
 
 ## 5. Buat admin
 
 Password dibaca dari stdin (minimal 10 karakter), bukan dari argumen:
 
 ```bash
-sudo -u apri env $(grep -v '^#' /etc/apri/api.env | xargs) \
-  /opt/apri/bin/create-admin -email admin@apri.example -name "Admin APRI" -role super_admin
+sudo -u apri bash -c 'set -a; . /etc/apri/api.env; set +a; exec /opt/apri/bin/create-admin -email admin@apri.example -name "Admin APRI" -role super_admin'
 ```
 
 Jalankan service web: `sudo systemctl enable --now apri-web`. Uji dari VPS lewat Nginx sementara (mis. hosts file lokal / `curl --resolve`), login di `/admin/login`, cek konten hasil migrasi.
@@ -115,7 +127,7 @@ Untuk tiap URL: `curl -sI https://apri.example/<path-lama>` harus 301 ke tujuan 
 2. Pastikan `nginx -t` lulus dan sertifikat Let's Encrypt terbit untuk domain asli.
 3. Ganti server block domain di Nginx ke `deploy/nginx-apri.conf` (nonaktifkan server block Laravel/PHP-FPM, jangan hapus), `sudo systemctl reload nginx`.
 4. Arahkan DNS ke VPS bila server berbeda. Verifikasi `/`, `/id`, `/api/public/settings`, `/media/...`, login admin (cookie `Secure`), dan kirim formulir kontak.
-5. Pasang cron backup: `15 2 * * * /opt/apri/deploy/backup.sh >> /var/log/apri-backup.log 2>&1` (jalankan sekali manual dan cek berkas di `/var/backups/apri`).
+5. Pasang cron backup: `15 2 * * * /opt/apri/deploy/backup.sh >> /var/log/apri-backup.log 2>&1` (jalankan sekali manual dan cek berkas di `/var/backups/apri`). Cron ini dipasang di crontab **root** (`sudo crontab -e`): skrip membaca `/etc/apri/api.env` dan menulis ke `/var/backups/apri`. Salin backup secara rutin ke lokasi **off-site** (mis. `rclone`/`rsync` ke penyimpanan lain); backup di VPS yang sama tidak melindungi dari kehilangan server.
 
 ## 8. Submit sitemap
 

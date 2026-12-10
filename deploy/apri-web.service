@@ -10,7 +10,7 @@ Group=apri
 WorkingDirectory=/opt/apri/apps/web
 EnvironmentFile=/etc/apri/web.env
 # Jalankan setelah `npm ci && npm run build` di /opt/apri/apps/web
-ExecStart=/usr/bin/npm run start -- -H 127.0.0.1 -p 3000
+ExecStart=/opt/apri/apps/web/node_modules/.bin/next start -H 127.0.0.1 -p 3000
 Restart=always
 RestartSec=3
 NoNewPrivileges=true

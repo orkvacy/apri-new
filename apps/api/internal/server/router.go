@@ -29,7 +29,7 @@ func NewRouter(d Deps) http.Handler {
 	// RealIP trusts client-supplied X-Forwarded-For; only enable behind a proxy,
 	// otherwise the login rate limit can be bypassed by spoofing the header.
 	if d.Cfg.TrustProxy {
-		r.Use(middleware.RealIP)
+		r.Use(httpx.StripTrueClientIP, middleware.RealIP)
 	}
 
 	r.Get("/healthz", func(w http.ResponseWriter, _ *http.Request) {

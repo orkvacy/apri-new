@@ -32,6 +32,9 @@ func main() {
 		deps.DB = conn
 	}
 
+	if cfg.AutoMigrate && cfg.DatabaseDSN == "" {
+		log.Print("peringatan: AUTO_MIGRATE=true tetapi DATABASE_DSN kosong; migrasi dilewati")
+	}
 	log.Printf("listening on %s (%s)", cfg.HTTPAddr, cfg.AppEnv)
 	log.Fatal(http.ListenAndServe(cfg.HTTPAddr, server.NewRouter(deps)))
 }
