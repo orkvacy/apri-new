@@ -1,0 +1,21 @@
+# env & secrets
+.env
+.env.*
+!.env.example
+!*.env.example
+
+# node / next
+node_modules/
+.next/
+apps/web/playwright-report/
+apps/web/test-results/
+
+# go
+apps/api/bin/
+
+# storage lokal
+storage-new/
+apps/api/storage-new/
+
+# tooling
+.superpowers/
