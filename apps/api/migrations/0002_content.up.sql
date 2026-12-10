@@ -1,0 +1,243 @@
+CREATE TABLE journals (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  title VARCHAR(255) NOT NULL,
+  title_en VARCHAR(255) NULL,
+  slug VARCHAR(191) NOT NULL,
+  institution_name VARCHAR(255) NULL,
+  journal_type VARCHAR(100) NULL,
+  accreditation_level VARCHAR(100) NULL,
+  publication_period VARCHAR(100) NULL,
+  journal_url VARCHAR(512) NULL,
+  indexing_platforms JSON NULL,
+  cover_image VARCHAR(512) NULL,
+  collaboration_letter_path VARCHAR(512) NULL,
+  collaboration_certificate_path VARCHAR(512) NULL,
+  description TEXT NULL,
+  description_en TEXT NULL,
+  contact_person VARCHAR(255) NULL,
+  contact_phone VARCHAR(50) NULL,
+  sort_order INT NOT NULL DEFAULT 0,
+  is_active BOOLEAN NOT NULL DEFAULT 1,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_journals_slug (slug)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE researches (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  title VARCHAR(255) NOT NULL,
+  title_en VARCHAR(255) NULL,
+  slug VARCHAR(191) NOT NULL,
+  institution_name VARCHAR(255) NULL,
+  research_category VARCHAR(100) NULL,
+  status VARCHAR(50) NULL,
+  year_label VARCHAR(50) NULL,
+  location VARCHAR(255) NULL,
+  research_url VARCHAR(512) NULL,
+  keywords JSON NULL,
+  cover_image VARCHAR(512) NULL,
+  proposal_document_path VARCHAR(512) NULL,
+  report_document_path VARCHAR(512) NULL,
+  description TEXT NULL,
+  description_en TEXT NULL,
+  lead_researcher VARCHAR(255) NULL,
+  contact_person VARCHAR(255) NULL,
+  contact_phone VARCHAR(50) NULL,
+  sort_order INT NOT NULL DEFAULT 0,
+  is_active BOOLEAN NOT NULL DEFAULT 1,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_researches_slug (slug)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE activities (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  title VARCHAR(255) NOT NULL,
+  title_en VARCHAR(255) NULL,
+  slug VARCHAR(191) NOT NULL,
+  organizer_name VARCHAR(255) NULL,
+  activity_type VARCHAR(100) NULL,
+  status VARCHAR(50) NULL,
+  schedule_label VARCHAR(255) NULL,
+  schedule_label_en VARCHAR(255) NULL,
+  event_date DATE NULL,
+  location VARCHAR(255) NULL,
+  activity_url VARCHAR(512) NULL,
+  tags JSON NULL,
+  cover_image VARCHAR(512) NULL,
+  document_path VARCHAR(512) NULL,
+  gallery_link VARCHAR(512) NULL,
+  description TEXT NULL,
+  description_en TEXT NULL,
+  contact_person VARCHAR(255) NULL,
+  contact_phone VARCHAR(50) NULL,
+  sort_order INT NOT NULL DEFAULT 0,
+  is_active BOOLEAN NOT NULL DEFAULT 1,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_activities_slug (slug)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE collaborations (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  title VARCHAR(255) NOT NULL,
+  title_en VARCHAR(255) NULL,
+  slug VARCHAR(191) NOT NULL,
+  partner_name VARCHAR(255) NULL,
+  collaboration_type VARCHAR(100) NULL,
+  status VARCHAR(50) NULL,
+  period_label VARCHAR(255) NULL,
+  period_label_en VARCHAR(255) NULL,
+  location VARCHAR(255) NULL,
+  collaboration_url VARCHAR(512) NULL,
+  focus_areas JSON NULL,
+  cover_image VARCHAR(512) NULL,
+  mou_document_path VARCHAR(512) NULL,
+  loa_document_path VARCHAR(512) NULL,
+  description TEXT NULL,
+  description_en TEXT NULL,
+  contact_person VARCHAR(255) NULL,
+  contact_phone VARCHAR(50) NULL,
+  sort_order INT NOT NULL DEFAULT 0,
+  is_active BOOLEAN NOT NULL DEFAULT 1,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_collaborations_slug (slug)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE members (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(255) NOT NULL,
+  slug VARCHAR(191) NOT NULL,
+  role_title VARCHAR(255) NULL,
+  role_title_en VARCHAR(255) NULL,
+  institution_name VARCHAR(255) NULL,
+  membership_type VARCHAR(100) NULL,
+  expertise_area VARCHAR(255) NULL,
+  expertise_area_en VARCHAR(255) NULL,
+  region VARCHAR(255) NULL,
+  profile_url VARCHAR(512) NULL,
+  avatar_image VARCHAR(512) NULL,
+  cv_document_path VARCHAR(512) NULL,
+  bio TEXT NULL,
+  bio_en TEXT NULL,
+  contact_email VARCHAR(255) NULL,
+  contact_phone VARCHAR(50) NULL,
+  sort_order INT NOT NULL DEFAULT 0,
+  is_active BOOLEAN NOT NULL DEFAULT 1,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_members_slug (slug)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE faqs (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  question VARCHAR(512) NOT NULL,
+  question_en VARCHAR(512) NULL,
+  answer TEXT NOT NULL,
+  answer_en TEXT NULL,
+  sort_order INT NOT NULL DEFAULT 0,
+  is_active BOOLEAN NOT NULL DEFAULT 1,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE pages (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  title VARCHAR(255) NOT NULL,
+  title_en VARCHAR(255) NULL,
+  slug VARCHAR(191) NOT NULL,
+  excerpt TEXT NULL,
+  excerpt_en TEXT NULL,
+  body_html LONGTEXT NULL,
+  body_html_en LONGTEXT NULL,
+  meta_title VARCHAR(255) NULL,
+  meta_title_en VARCHAR(255) NULL,
+  meta_description VARCHAR(512) NULL,
+  meta_description_en VARCHAR(512) NULL,
+  og_image VARCHAR(512) NULL,
+  status ENUM('draft','published','archived') NOT NULL DEFAULT 'draft',
+  published_at DATETIME NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_pages_slug (slug)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE authors (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(255) NOT NULL,
+  slug VARCHAR(191) NOT NULL,
+  bio TEXT NULL,
+  bio_en TEXT NULL,
+  avatar_image VARCHAR(512) NULL,
+  is_active BOOLEAN NOT NULL DEFAULT 1,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_authors_slug (slug)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE categories (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(255) NOT NULL,
+  name_en VARCHAR(255) NULL,
+  slug VARCHAR(191) NOT NULL,
+  description TEXT NULL,
+  description_en TEXT NULL,
+  parent_id BIGINT UNSIGNED NULL,
+  sort_order INT NOT NULL DEFAULT 0,
+  is_active BOOLEAN NOT NULL DEFAULT 1,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_categories_slug (slug),
+  KEY idx_categories_parent (parent_id),
+  CONSTRAINT fk_categories_parent FOREIGN KEY (parent_id) REFERENCES categories(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE tags (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(255) NOT NULL,
+  name_en VARCHAR(255) NULL,
+  slug VARCHAR(191) NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_tags_slug (slug)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE posts (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  author_id BIGINT UNSIGNED NOT NULL,
+  category_id BIGINT UNSIGNED NULL,
+  title VARCHAR(255) NOT NULL,
+  title_en VARCHAR(255) NULL,
+  slug VARCHAR(191) NOT NULL,
+  excerpt TEXT NULL,
+  excerpt_en TEXT NULL,
+  content_html LONGTEXT NULL,
+  content_html_en LONGTEXT NULL,
+  featured_image VARCHAR(512) NULL,
+  is_featured BOOLEAN NOT NULL DEFAULT 0,
+  meta_title VARCHAR(255) NULL,
+  meta_title_en VARCHAR(255) NULL,
+  meta_description VARCHAR(512) NULL,
+  meta_description_en VARCHAR(512) NULL,
+  canonical_url VARCHAR(512) NULL,
+  reading_time INT NOT NULL DEFAULT 0,
+  status ENUM('draft','published','archived') NOT NULL DEFAULT 'draft',
+  published_at DATETIME NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_posts_slug (slug),
+  KEY idx_posts_status_published (status, published_at),
+  KEY idx_posts_author (author_id),
+  KEY idx_posts_category (category_id),
+  CONSTRAINT fk_posts_author FOREIGN KEY (author_id) REFERENCES authors(id),
+  CONSTRAINT fk_posts_category FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE post_tag (
+  post_id BIGINT UNSIGNED NOT NULL,
+  tag_id BIGINT UNSIGNED NOT NULL,
+  PRIMARY KEY (post_id, tag_id),
+  CONSTRAINT fk_post_tag_post FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE,
+  CONSTRAINT fk_post_tag_tag FOREIGN KEY (tag_id) REFERENCES tags(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
