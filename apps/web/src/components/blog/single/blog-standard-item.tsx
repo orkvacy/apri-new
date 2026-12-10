@@ -1,59 +1,47 @@
-import Link from "next/link";
-import Image from "next/image";
-import { IBlogDT } from "@/types/blog-d-t";
-import { RightArrowSeven, ShareSvg } from "@/components/svg";
+import { getTranslations } from "next-intl/server";
+import { Link } from "@/i18n/navigation";
+import { RightArrowSeven } from "@/components/svg";
+import MediaImage from "@/components/site/media-image";
+import type { PostListItem } from "@/types/api";
+import { formatDate } from "@/lib/format";
 
-type IProps = {
-  blog: IBlogDT;
-};
+type IProps = { post: PostListItem; locale: string };
 
-export default function BlogStandardItem({ blog }: IProps) {
+export default async function BlogStandardItem({ post, locale }: IProps) {
+  const t = await getTranslations("news");
+  const href = `/berita/${post.slug}`;
   return (
     <div className="tp-postbox-item p-relative mb-40">
-      <div className="tp-postbox-thumb">
-        <Link href={`/blog-details/${blog.id}`}>
-          <Image
-            src={blog.img}
-            alt={blog.title}
-            width={793}
-            height={420}
-            style={{ height: "auto" }}
-          />
-        </Link>
-      </div>
+      {post.featured_image && (
+        <div className="tp-postbox-thumb">
+          <Link href={href}>
+            <MediaImage src={post.featured_image} alt={post.title} width={793} height={420} />
+          </Link>
+        </div>
+      )}
       <div className="tp-postbox-content">
         <div className="tp-blog-stories-tag-wrap d-flex">
-          <a href="#">Education</a>
-          <span>{blog.date}</span>
+          {post.category && <Link href={`/berita?kategori=${post.category.slug}`}>{post.category.name}</Link>}
+          <span>{formatDate(post.published_at, locale)}</span>
         </div>
         <h3 className="tp-postbox-title">
-          <Link href={`/blog-details/${blog.id}`}>{blog.title}</Link>
+          <Link href={href}>{post.title}</Link>
         </h3>
-        <p>{blog.desc} […]</p>
+        {post.excerpt && <p>{post.excerpt}</p>}
         <div className="tp-postbox-btn-box d-flex align-items-center justify-content-between">
           <div className="tp-postbox-btn">
-            <Link href={`/blog-details/${blog.id}`}>
-              Read More{" "}
+            <Link href={href}>
+              {t("readMore")}{" "}
               <span>
                 <RightArrowSeven />
               </span>
             </Link>
           </div>
-          <div className="tp-postbox-share">
-            <button className="p-relative">
-              Share this post
-              <span>
-                <ShareSvg />
-              </span>
-            </button>
-
-            <ul className="tp-postbox-share-hover">
-                <li><a href="#"><i className="fab fa-facebook-f"></i> <b>Facebook</b></a></li>
-                <li><a href="#"><i className="fab fa-twitter"></i> <b>Twitter</b></a></li>
-                <li><a href="#"><i className="fab fa-youtube"></i> <b>Youtube</b></a></li>
-                <li><a href="#"><i className="fab fa-linkedin"></i> <b>Linkedin</b></a></li>
-            </ul>
-          </div>
+          {post.author && (
+            <Link href={`/berita?penulis=${post.author.slug}`}>
+              {t("by")} {post.author.name}
+            </Link>
+          )}
         </div>
       </div>
     </div>

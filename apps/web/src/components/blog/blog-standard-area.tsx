@@ -1,48 +1,39 @@
-'use client';
-import usePagination from "@/hooks/use-pagination";
 import BlogSidebarArea from "./sidebar/blog-sidebar-area";
-import { blog_standard_data } from "@/data/blog-data";
-import Pagination from "../ui/pagination";
-import { BlogQuoteItemOne, BlogQuoteItemTwo } from "./single/blog-quote-item";
 import BlogStandardItem from "./single/blog-standard-item";
+import Pager from "../site/pager";
+import { getTranslations } from "next-intl/server";
+import type { Category, PostListItem, Tag } from "@/types/api";
 
-export default function BlogStandardArea() {
-  const { currentItems, handlePageClick, pageCount } = usePagination(
-    blog_standard_data,
-    5
-  );
+type IProps = {
+  locale: string;
+  posts: PostListItem[];
+  page: number;
+  perPage: number;
+  total: number;
+  hrefFor: (page: number) => string;
+  categories: Category[];
+  tags: Tag[];
+  recent: PostListItem[];
+  q?: string;
+};
+
+export default async function BlogStandardArea({ locale, posts, page, perPage, total, hrefFor, categories, tags, recent, q }: IProps) {
+  const c = await getTranslations("common");
   return (
     <section className="tp-blog-standard-area p-relative pt-100 pb-120">
       <div className="container">
         <div className="row">
           <div className="col-lg-8">
             <div className="tp-postbox-wrapper">
-              {currentItems.map((blog) =>
-                blog.postboxQuote1 ? (
-                  <BlogQuoteItemOne key={blog.id} blog={blog} />
-                ) : blog.postboxQuote2 ? (
-                  <BlogQuoteItemTwo key={blog.id} blog={blog} />
-                ) : (
-                  <BlogStandardItem key={blog.id} blog={blog} />
-                )
-              )}
+              {posts.length === 0 && <p>{c("noResults")}</p>}
+              {posts.map((post) => (
+                <BlogStandardItem key={post.id} post={post} locale={locale} />
+              ))}
             </div>
-            <div className="tp-event-inner-pagination tp-postbox-item-pagination">
-              <div className="tp-dashboard-pagination">
-                <div className="tp-pagination">
-                  <Pagination
-                    handlePageClick={handlePageClick}
-                    pageCount={pageCount}
-                    isCenter={true}
-                  />
-                </div>
-              </div>
-            </div>
+            <Pager page={page} perPage={perPage} total={total} hrefFor={hrefFor} />
           </div>
           <div className="col-lg-4">
-            {/* blog sidebar area */}
-            <BlogSidebarArea />
-            {/* blog sidebar area */}
+            <BlogSidebarArea locale={locale} categories={categories} tags={tags} recent={recent} q={q} />
           </div>
         </div>
       </div>
