@@ -91,6 +91,18 @@ func TestUploadAcceptsPNG(t *testing.T) {
 		!strings.Contains(rec2.Header().Get("Cache-Control"), "immutable") {
 		t.Fatalf("serve %d %v", rec2.Code, rec2.Header())
 	}
+	// HEAD: same headers, no body
+	rec3 := httptest.NewRecorder()
+	h.ServeHTTP(rec3, httptest.NewRequest("HEAD", "/media/"+rel, nil))
+	if rec3.Code != 200 || rec3.Header().Get("Content-Type") != "image/png" || rec3.Body.Len() != 0 ||
+		rec3.Header().Get("X-Content-Type-Options") != "nosniff" {
+		t.Fatalf("head %d %v body=%d", rec3.Code, rec3.Header(), rec3.Body.Len())
+	}
+	rec4 := httptest.NewRecorder()
+	h.ServeHTTP(rec4, httptest.NewRequest("HEAD", "/media/nope.png", nil))
+	if rec4.Code != 404 {
+		t.Fatalf("head missing = %d", rec4.Code)
+	}
 }
 
 func TestUploadRejects(t *testing.T) {

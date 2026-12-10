@@ -274,3 +274,26 @@ func TestPublicListOmitsHTMLFields(t *testing.T) {
 		t.Errorf("detail content_html = %v", detail.Data["content_html"])
 	}
 }
+
+func TestMemberContactDetailOnly(t *testing.T) {
+	h, d := newEnv(t)
+	d.MustExec(`INSERT INTO members (name,slug,contact_email,contact_phone) VALUES ('Ani','ani','ani@example.org','0812')`)
+	d.MustExec(`INSERT INTO journals (title,slug,contact_phone) VALUES ('J','j','0811')`)
+	list := getList(t, h, "/api/public/members")
+	if len(list.Data) != 1 {
+		t.Fatalf("list = %v", list.Data)
+	}
+	for _, k := range []string{"contact_email", "contact_phone"} {
+		if _, ok := list.Data[0][k]; ok {
+			t.Errorf("member list exposes %s", k)
+		}
+	}
+	_, one := getItem(t, h, "/api/public/members/ani", nil)
+	if one.Data["contact_email"] != "ani@example.org" || one.Data["contact_phone"] != "0812" {
+		t.Errorf("detail = %v", one.Data)
+	}
+	jl := getList(t, h, "/api/public/journals")
+	if jl.Data[0]["contact_phone"] != "0811" {
+		t.Errorf("journal list lost contact_phone: %v", jl.Data[0])
+	}
+}

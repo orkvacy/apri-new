@@ -189,7 +189,7 @@ func (r *runner) splitRef(v string) (rel, external string) {
 	}
 	if strings.HasPrefix(v, "http://") || strings.HasPrefix(v, "https://") {
 		u, err := url.Parse(v)
-		if err == nil && u.Host == legacyHost(r.opts.LegacyBaseURL) && strings.HasPrefix(u.Path, "/storage/") {
+		if err == nil && stripWWW(u.Host) == stripWWW(legacyHost(r.opts.LegacyBaseURL)) && strings.HasPrefix(u.Path, "/storage/") {
 			return unescape(strings.TrimPrefix(u.Path, "/storage/")), ""
 		}
 		return "", v
@@ -197,6 +197,8 @@ func (r *runner) splitRef(v string) (rel, external string) {
 	v = strings.TrimPrefix(v, "/storage/")
 	return strings.TrimLeft(v, "/"), ""
 }
+
+func stripWWW(h string) string { return strings.TrimPrefix(strings.ToLower(h), "www.") }
 
 // copyRel copies one legacy file (or just checks it on a dry run) and returns
 // its new URL, or "" when the file is missing.

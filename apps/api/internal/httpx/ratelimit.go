@@ -3,6 +3,7 @@ package httpx
 import (
 	"net"
 	"net/http"
+	"strings"
 	"sync"
 	"time"
 )
@@ -23,10 +24,7 @@ func RateLimit(perMinute int) func(http.Handler) http.Handler {
 	)
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			ip, _, err := net.SplitHostPort(r.RemoteAddr)
-			if err != nil {
-				ip = r.RemoteAddr
-			}
+			ip := clientKey(r.RemoteAddr)
 			now := time.Now()
 			mu.Lock()
 			if len(buckets) > 10000 {
@@ -52,4 +50,25 @@ func RateLimit(perMinute int) func(http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 		})
 	}
+}
+
+// clientKey derives the bucket key from a RemoteAddr ("host:port" or bare
+// host). IPv4 clients are keyed by full address; IPv6 clients by their /64
+// prefix, since one subscriber typically controls a whole /64 and could
+// otherwise dodge the limit by rotating addresses.
+func clientKey(remote string) string {
+	host, _, err := net.SplitHostPort(remote)
+	if err != nil {
+		host = remote
+	}
+	ip := net.ParseIP(strings.Trim(host, "[]"))
+	if ip == nil {
+		return host
+	}
+	if ip.To4() != nil {
+		return ip.String()
+	}
+	masked := make(net.IP, net.IPv6len)
+	copy(masked, ip.To16()[:8])
+	return masked.String() + "/64"
 }

@@ -35,6 +35,8 @@ type Field struct {
 	Required     bool     `json:"required"`
 	Filterable   bool     `json:"filterable"`
 	Searchable   bool     `json:"searchable"`
+	// DetailOnly omits the field from public LIST responses (kept on detail and in admin).
+	DetailOnly bool `json:"-"`
 	Options      []string `json:"options,omitempty"`
 	Ref          string   `json:"ref,omitempty"`
 	// Default is used on create when the field is absent from the body.

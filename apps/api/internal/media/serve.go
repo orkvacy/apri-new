@@ -8,7 +8,7 @@ import (
 	"github.com/go-chi/chi/v5"
 )
 
-// Serve handles GET /media/* from the storage. Unknown extensions, traversal
+// Serve handles GET and HEAD /media/* from the storage. Unknown extensions, traversal
 // attempts and missing files all yield 404.
 func (h *Handler) Serve(w http.ResponseWriter, r *http.Request) {
 	rel := chi.URLParam(r, "*")
@@ -46,5 +46,8 @@ func (h *Handler) Serve(w http.ResponseWriter, r *http.Request) {
 	http.ServeContent(w, r, "", time.Time{}, f)
 }
 
-// PublicRoutes registers GET /media/* at the router root.
-func (h *Handler) PublicRoutes(r chi.Router) { r.Get("/media/*", h.Serve) }
+// PublicRoutes registers GET and HEAD /media/* at the router root.
+func (h *Handler) PublicRoutes(r chi.Router) {
+	r.Get("/media/*", h.Serve)
+	r.Head("/media/*", h.Serve)
+}
