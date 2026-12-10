@@ -1,6 +1,7 @@
 import { Link } from "@/i18n/navigation";
 import { CloseThreeSvg } from "@/components/svg";
 import OffcanvasMenu from "./offcanvas-menu";
+import OffcanvasMenuTwo from "./offcanvas-menu-2";
 import SiteLogo from "@/components/site/site-logo";
 import SocialLinks from "@/components/site/social-links";
 import type { MenuItem, Settings } from "@/types/api";
@@ -11,8 +12,9 @@ type IProps = {
    offcanvas_cls?: string;
    menu: MenuItem[];
    settings: Settings;
+   offcanvas_menu_2?: boolean;
 }
-export default function OffcanvasArea({ openOffCanvas, onHandleOffCanvas, offcanvas_cls = '', menu, settings }: IProps) {
+export default function OffcanvasArea({ openOffCanvas, onHandleOffCanvas, offcanvas_cls = '', menu, settings, offcanvas_menu_2 = false }: IProps) {
    const logo = settings.logo_alt_path ?? settings.logo_path;
    return (
       <>
@@ -38,7 +40,7 @@ export default function OffcanvasArea({ openOffCanvas, onHandleOffCanvas, offcan
                      </div>
 
                      {/* mobile menu */}
-                     <OffcanvasMenu menu={menu} />
+                     {offcanvas_menu_2 ? <OffcanvasMenuTwo /> : <OffcanvasMenu menu={menu} />}
                      {/* mobile menu */}
 
                      {(settings.contact_phone || settings.contact_email || settings.address) && (

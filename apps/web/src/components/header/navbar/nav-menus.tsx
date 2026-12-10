@@ -2,7 +2,8 @@ import React from "react";
 import MenuLink from "@/components/site/menu-link";
 import type { MenuItem } from "@/types/api";
 
-type IProps = { menu: MenuItem[] };
+// sm_mega_title is accepted for the unused legacy Acadia headers and ignored.
+type IProps = { menu?: MenuItem[]; sm_mega_title?: string };
 
 function SubMenu({ items }: { items: MenuItem[] }) {
   return (
@@ -18,7 +19,7 @@ function SubMenu({ items }: { items: MenuItem[] }) {
 }
 
 /** Desktop main menu rendered from the API menu (Acadia markup/classes). */
-export default function NavMenus({ menu }: IProps) {
+export default function NavMenus({ menu = [] }: IProps) {
   return (
     <nav className="tp-main-menu-content">
       <ul>

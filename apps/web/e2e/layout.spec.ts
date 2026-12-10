@@ -25,6 +25,17 @@ test.describe('layout publik', () => {
     await expect(ext).toHaveAttribute('rel', /noopener/);
   });
 
+  test('halaman non-beranda memakai header inner (header-two), beranda memakai header-one', async ({ page }) => {
+    await page.goto('/id');
+    await expect(page.locator('header.tp-header-transparent')).toHaveCount(1);
+    await expect(page.locator('#header-sticky.tp-header-1')).toHaveCount(1);
+    await page.goto('/id/tentang'); // 404 page for now, still wrapped in the inner layout
+    await expect(page.locator('#header-sticky.tp-header-2')).toHaveCount(1);
+    await expect(page.locator('#header-sticky.tp-header-1')).toHaveCount(0);
+    await expect(page.locator('header nav.tp-main-menu-content').getByRole('link', { name: 'Jurnal', exact: true })).toHaveAttribute('href', '/id/jurnal');
+    await expect(page.locator('footer')).toContainText('info@apri.test');
+  });
+
   test('locale EN memakai label menu bahasa Inggris', async ({ page }) => {
     await page.goto('/en');
     const nav = page.locator('header nav.tp-main-menu-content');
