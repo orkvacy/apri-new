@@ -1,0 +1,21 @@
+[Unit]
+Description=APRI API (Go)
+After=network.target mysql.service
+Wants=mysql.service
+
+[Service]
+Type=simple
+User=apri
+Group=apri
+WorkingDirectory=/opt/apri
+EnvironmentFile=/etc/apri/api.env
+ExecStart=/opt/apri/bin/apri-api
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=full
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

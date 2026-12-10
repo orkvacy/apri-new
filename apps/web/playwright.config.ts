@@ -12,6 +12,9 @@ const apiDir = path.resolve(__dirname, '../api');
 const storageDir = fs.mkdtempSync(path.join(os.tmpdir(), 'apri-e2e-'));
 const apiPort = 8081;
 const webPort = 3100;
+// PW_PROD=1: serve the web app with `next start` (requires a prior `npm run build`, built with
+// NEXT_PUBLIC_SITE_URL=http://127.0.0.1:3100) instead of `next dev`.
+const webCmd = process.env.PW_PROD ? 'next start' : 'next dev';
 const apiURL = `http://127.0.0.1:${apiPort}`;
 const webURL = `http://127.0.0.1:${webPort}`;
 
@@ -41,7 +44,7 @@ export default defineConfig({
       },
     },
     {
-      command: `npx next dev -H 127.0.0.1 -p ${webPort}`,
+      command: `npx ${webCmd} -H 127.0.0.1 -p ${webPort}`,
       cwd: __dirname,
       url: `${webURL}/id`,
       reuseExistingServer: false,

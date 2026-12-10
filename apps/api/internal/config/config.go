@@ -20,6 +20,8 @@ type Config struct {
 	// TrustProxy enables X-Forwarded-For/X-Real-IP handling (env TRUST_PROXY).
 	// Enable only behind a reverse proxy that overwrites those headers.
 	TrustProxy bool
+	// AutoMigrate runs db.Migrate on API start (env AUTO_MIGRATE=true).
+	AutoMigrate bool
 }
 
 func getenv(key, def string) string {
@@ -32,6 +34,7 @@ func getenv(key, def string) string {
 // Load reads configuration from the environment, applying defaults.
 func Load() (Config, error) {
 	trustProxy, _ := strconv.ParseBool(os.Getenv("TRUST_PROXY"))
+	autoMigrate, _ := strconv.ParseBool(os.Getenv("AUTO_MIGRATE"))
 	return Config{
 		AppEnv:           getenv("APP_ENV", "development"),
 		HTTPAddr:         getenv("HTTP_ADDR", ":8080"),
@@ -44,5 +47,6 @@ func Load() (Config, error) {
 		LegacyPublicDir:  os.Getenv("LEGACY_PUBLIC_DIR"),
 		LegacyBaseURL:    os.Getenv("LEGACY_BASE_URL"),
 		TrustProxy:       trustProxy,
+		AutoMigrate:      autoMigrate,
 	}, nil
 }

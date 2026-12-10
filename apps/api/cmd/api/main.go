@@ -23,6 +23,12 @@ func main() {
 			log.Fatalf("database: %v", err)
 		}
 		defer conn.Close()
+		if cfg.AutoMigrate {
+			log.Print("AUTO_MIGRATE=true: menjalankan migrasi")
+			if err := db.Migrate(conn); err != nil {
+				log.Fatalf("migrate: %v", err)
+			}
+		}
 		deps.DB = conn
 	}
 
