@@ -1,38 +1,30 @@
 # APRI Platform
 
-Situs APRI (Next.js + Go + MySQL). Lihat `docs/superpowers/specs/` untuk PRD dan `docs/superpowers/plans/` untuk rencana kerja.
+Situs APRI (Association for Research and Informatics Studies): profil organisasi, e-learning, penerbitan buku, dan
+direktori jurnal. Stack: Next.js 16 (template Acadia) + Go API + MySQL.
 
-## Menjalankan
+## Mulai cepat
 
-API (Go 1.22, `apps/api`):
-
-```
+```bash
+# API (Go 1.22)
 cd apps/api
-go run ./cmd/api          # env: HTTP_ADDR (:8080), DATABASE_DSN (opsional), STORAGE_DIR, dst.
-go test -p 1 ./...
-```
+AUTO_MIGRATE=true go run ./cmd/api     # http://localhost:8080/healthz
 
-Cek: `GET http://localhost:8080/healthz` -> `{"data":{"status":"ok"}}`.
-
-Web (Next.js, `apps/web`):
-
-```
+# Web (Next.js)
 cd apps/web
-npm install
-npm run dev               # pengembangan
-npm run build             # build produksi
+cp .env.example .env.local
+npm install && npm run dev
 ```
 
-## Pengembangan lokal
+Langkah lengkap (MySQL, admin pertama, tes, e2e): [`docs/setup.md`](docs/setup.md).
 
-1. MySQL 8 lokal, buat database `new_apri` (dev) dan `new_apri_test` (e2e). Salin `.env` di root repo (tidak di-commit): `DATABASE_DSN`, `APRI_TEST_DSN`.
-2. API: `cd apps/api && AUTO_MIGRATE=true go run ./cmd/api` (migrasi skema saat start; env lain lihat `deploy/api.env.example`).
-3. Admin pertama: `go run ./cmd/create-admin -email a@b.co -name "Admin" -role super_admin` (password lewat stdin).
-4. Web: `cd apps/web && cp .env.example .env.local && npm run dev`.
-5. Tes: `cd apps/api && go test -p 1 ./...`; e2e: `cd apps/web && APRI_TEST_DSN=... npx playwright test` (menyalakan API :8081 dan Next :3100 sendiri). Untuk build produksi: `PW_PROD=1 npx playwright test` (lihat `playwright.config.ts`).
+## Dokumentasi
 
-## Deploy (VPS)
-
-Berkas di `deploy/`: `apri-api.service`, `apri-web.service` (systemd, user `apri`, env di `/etc/apri/*.env`), `nginx-apri.conf` (HTTPS; `/api/` dan `/media/` ke Go :8080, `/api/revalidate` dan sisanya ke Next :3000), `api.env.example`, `web.env.example`, `backup.sh` (dump `new-apri` + arsip storage, simpan 14 hari). Variabel penting: `APP_ENV=production` (cookie sesi Secure), `TRUST_PROXY=true` (di belakang Nginx), `AUTO_MIGRATE=true` (migrasi skema saat start; matikan setelahnya).
-
-Langkah lengkap peralihan dari Laravel: [`docs/cutover-fase-1.md`](docs/cutover-fase-1.md).
+| Untuk | Baca |
+|---|---|
+| Developer / AI baru | [`CLAUDE.md`](CLAUDE.md), lalu [`docs/README.md`](docs/README.md) |
+| Apa yang dibangun | [`docs/product-overview.md`](docs/product-overview.md) |
+| Bagaimana dibangun | [`docs/architecture.md`](docs/architecture.md), [`docs/build-spec.md`](docs/build-spec.md) |
+| Status sekarang | [`docs/status.md`](docs/status.md) |
+| Cara berkontribusi | [`CONTRIBUTING.md`](CONTRIBUTING.md) |
+| Deploy ke VPS | [`docs/setup.md#deploy-vps`](docs/setup.md#deploy-vps), [`docs/cutover-fase-1.md`](docs/cutover-fase-1.md) |

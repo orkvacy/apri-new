@@ -1,5 +1,7 @@
 # Fase 1 — Profil APRI + Fondasi: Implementation Plan
 
+> **Status: Selesai (kode), di-merge di `a69dc0e`.** Task 1–12 dicentang berdasarkan kode yang sudah ada di `main`. Task 13 Step 1–2 (build dan uji di VPS/staging) belum dikonfirmasi, lihat `docs/open-question.md` Q-001.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Situs profil APRI dwibahasa (ID/EN) di Next.js (template Acadia) + Go API + MySQL `new-apri`, dengan panel admin konten, migrasi data dari situs Laravel lama, redirect URL lama, dan SEO — siap menggantikan situs Laravel (cutover).
@@ -8,7 +10,7 @@
 
 **Tech Stack:** Go 1.22, `go-chi/chi/v5`, `jmoiron/sqlx`, `go-sql-driver/mysql`, `golang-migrate/migrate/v4` (source `iofs`, migrasi di-embed), `golang.org/x/crypto/bcrypt`, `gosimple/slug`; Next.js 16 / React 19 / TypeScript / Bootstrap 5 / SCSS (Acadia), `next-intl` v4, `@tiptap/react` + `@tiptap/starter-kit`, Vitest, Playwright.
 
-**Spec:** `docs/superpowers/specs/2026-12-10-apri-platform-design.md` (bagian 4.1, 4.10, 5, 6, 7, 8, 9 Fase 1, 10).
+**Spec:** `docs/specs/2026-12-10-apri-platform-design.md` (bagian 4.1, 4.10, 5, 6, 7, 8, 9 Fase 1, 10).
 
 ## Global Constraints
 
@@ -91,12 +93,12 @@ D:\apri\apri-new                 ← repo github asyaress/apri-new
 - Produces: `config.Load() (Config, error)` dengan field `AppEnv, HTTPAddr, DatabaseDSN, StorageDir, PublicBaseURL, WebOrigin, LegacyDSN, LegacyStorageDir, LegacyBaseURL string`; env: `APP_ENV`(default `development`), `HTTP_ADDR`(`:8080`), `DATABASE_DSN`, `STORAGE_DIR`(`./storage-new`), `PUBLIC_BASE_URL`, `WEB_ORIGIN`, `LEGACY_DSN`, `LEGACY_STORAGE_DIR`, `LEGACY_BASE_URL`.
 - Produces: `server.Deps{DB *sqlx.DB; Cfg config.Config; Storage media.Storage}` dan `server.NewRouter(d Deps) http.Handler`; `httpx.JSON(w, status int, v any)`, `httpx.Error(w, status int, code, msg string)`.
 
-- [ ] **Step 1:** Di branch `feat/fase-1-profil` (sudah dibuat), salin Acadia ke `apps/web`. Verifikasi: `apps/web/package.json` ada, tidak ada `node_modules`/`.next` yang ikut ter-stage.
-- [ ] **Step 2: Tes gagal** — `TestHealthz`: `GET /healthz` → 200, body `{"data":{"status":"ok"}}` (router dibuat dengan `Deps{}` kosong; healthz tidak menyentuh DB).
-- [ ] **Step 3:** `cd apps/api && go test ./...` → FAIL (paket belum ada).
-- [ ] **Step 4:** Implement `config.Load`, `httpx.JSON/Error`, `server.NewRouter` (chi, middleware `Recoverer`, `RequestID`, `RealIP`), `cmd/api/main.go` (load config → open DB bila DSN ada → listen).
-- [ ] **Step 5:** `go test ./...` → PASS. `cd apps/web && npm install && npm run build` → build sukses (Acadia apa adanya).
-- [ ] **Step 6:** Commit `chore: kerangka apps/api dan apps/web`.
+- [x] **Step 1:** Di branch `feat/fase-1-profil` (sudah dibuat), salin Acadia ke `apps/web`. Verifikasi: `apps/web/package.json` ada, tidak ada `node_modules`/`.next` yang ikut ter-stage.
+- [x] **Step 2: Tes gagal** — `TestHealthz`: `GET /healthz` → 200, body `{"data":{"status":"ok"}}` (router dibuat dengan `Deps{}` kosong; healthz tidak menyentuh DB).
+- [x] **Step 3:** `cd apps/api && go test ./...` → FAIL (paket belum ada).
+- [x] **Step 4:** Implement `config.Load`, `httpx.JSON/Error`, `server.NewRouter` (chi, middleware `Recoverer`, `RequestID`, `RealIP`), `cmd/api/main.go` (load config → open DB bila DSN ada → listen).
+- [x] **Step 5:** `go test ./...` → PASS. `cd apps/web && npm install && npm run build` → build sukses (Acadia apa adanya).
+- [x] **Step 6:** Commit `chore: kerangka apps/api dan apps/web`.
 
 ---
 
@@ -133,11 +135,11 @@ D:\apri\apri-new                 ← repo github asyaress/apri-new
 
 `0003_site`: `site_settings` (satu baris, id=1): site_name, tagline†, logo_path, logo_alt_path, favicon_path, default_og_image, primary_color DEFAULT '#2F8E4A', social_links JSON, contact_email, contact_phone, address† TEXT, maps_embed_url, hero_title†, hero_subtitle† TEXT, hero_image, about_summary† TEXT, meta_title†, meta_description†; `menu_items(location ENUM('header','footer'), parent_id NULL, label†, url, sort_order, open_new_tab BOOL)`; `redirects(from_path VARCHAR(191) UNIQUE, to_path, status_code SMALLINT DEFAULT 301, is_active)`; `contact_messages(name, email, phone, subject, message TEXT, ip, is_read BOOL, created_at)`; `media_assets(path UNIQUE, original_name, mime, size_bytes, uploaded_by FK users NULL)`. Migrasi juga meng-insert baris `site_settings` id=1 dengan `site_name='APRI'`.
 
-- [ ] **Step 1: Tes gagal** — `TestMigrateCreatesTables`: setelah `testdb.New(t)`, `SHOW TABLES` memuat ke-20 tabel di atas dan `SELECT primary_color FROM site_settings WHERE id=1` = `#2F8E4A`. `TestMigrateIsIdempotent`: memanggil `db.Migrate` dua kali → error nil.
-- [ ] **Step 2:** `APRI_TEST_DSN=… go test ./internal/db/` → FAIL.
-- [ ] **Step 3:** Tulis file migrasi + `db.Open/Migrate` + `testdb.New`.
-- [ ] **Step 4:** Tes → PASS; `migrate down` semua lalu up lagi lewat tes `TestMigrateDownUp` → PASS.
-- [ ] **Step 5:** Commit `feat(api): skema database fase 1`.
+- [x] **Step 1: Tes gagal** — `TestMigrateCreatesTables`: setelah `testdb.New(t)`, `SHOW TABLES` memuat ke-20 tabel di atas dan `SELECT primary_color FROM site_settings WHERE id=1` = `#2F8E4A`. `TestMigrateIsIdempotent`: memanggil `db.Migrate` dua kali → error nil.
+- [x] **Step 2:** `APRI_TEST_DSN=… go test ./internal/db/` → FAIL.
+- [x] **Step 3:** Tulis file migrasi + `db.Open/Migrate` + `testdb.New`.
+- [x] **Step 4:** Tes → PASS; `migrate down` semua lalu up lagi lewat tes `TestMigrateDownUp` → PASS.
+- [x] **Step 5:** Commit `feat(api): skema database fase 1`.
 
 ---
 
@@ -155,7 +157,7 @@ D:\apri\apri-new                 ← repo github asyaress/apri-new
 - Token sesi: 32 byte acak (base64url) di cookie; DB menyimpan SHA-256 hex.
 - `create-admin`: `go run ./cmd/create-admin -email a@b -name "X" -role super_admin` meminta password lewat stdin (tidak di argumen), minimal 10 karakter.
 
-- [ ] **Step 1: Tes gagal** —
+- [x] **Step 1: Tes gagal** —
   - `TestLoginSuccessSetsCookie`: user admin aktif → 200, `Set-Cookie: apri_session=…; HttpOnly; SameSite=Lax`, baris `sessions` bertambah 1.
   - `TestLoginWrongPassword` dan `TestLoginUnknownEmail` → keduanya 401 `invalid_credentials` (pesan identik).
   - `TestLoginInactiveUser` → 401 `invalid_credentials`.
@@ -164,10 +166,10 @@ D:\apri\apri-new                 ← repo github asyaress/apri-new
   - `TestRequireRoleParticipantForbidden`: handler uji yang dibungkus `LoadSession` + `RequireRole("admin","super_admin")`, dipanggil dengan sesi peran `participant` → 403; tanpa sesi → 401.
   - `TestLoginRateLimited`: percobaan ke-11 dalam 1 menit dari IP sama → 429.
   - `TestCSRFHeaderMissing`: `POST /api/auth/login` tanpa `X-Requested-With: apri` → 403 `csrf`.
-- [ ] **Step 2:** `go test ./internal/auth/ ./internal/httpx/` → FAIL.
-- [ ] **Step 3:** Implement (bcrypt cost 12; login membandingkan hash dummy bila email tak ada agar waktu respons setara; rate limit login 10/menit/IP).
-- [ ] **Step 4:** Tes → PASS.
-- [ ] **Step 5:** Commit `feat(api): login admin berbasis sesi cookie`.
+- [x] **Step 2:** `go test ./internal/auth/ ./internal/httpx/` → FAIL.
+- [x] **Step 3:** Implement (bcrypt cost 12; login membandingkan hash dummy bila email tak ada agar waktu respons setara; rate limit login 10/menit/IP).
+- [x] **Step 4:** Tes → PASS.
+- [x] **Step 5:** Commit `feat(api): login admin berbasis sesi cookie`.
 
 ---
 
@@ -203,7 +205,7 @@ func Registry() map[string]Resource
 - Admin (wajib `admin`/`super_admin`): `GET /api/admin/schema` (semua deskriptor sebagai JSON), `GET /api/admin/{resource}?page&q` (item mentah, termasuk `_en`), `GET /api/admin/{resource}/{id}`, `POST`, `PUT /{id}`, `DELETE /{id}` → 204. Error validasi: 422 `{error:"validation", fields:{name:"pesan"}}`. Setiap mutasi menulis `admin_activity_logs`.
 - `content.Slugify(s string) string` (huruf kecil, ASCII, `-`), `content.UniqueSlug(db, table, base string, excludeID int64) (string, error)` (menambah `-2`, `-3`, …).
 
-- [ ] **Step 1: Tes gagal** —
+- [x] **Step 1: Tes gagal** —
   - `TestPublicListOnlyActive`: 2 jurnal aktif + 1 nonaktif → `total=2`.
   - `TestPublicDetailInactiveIs404`.
   - `TestPublicPostsVisibility`: post `published` dengan `published_at` kemarin muncul; `draft`, `archived`, dan `published` dengan `published_at` besok → tidak muncul di list dan detail 404.
@@ -217,10 +219,10 @@ func Registry() map[string]Resource
   - `TestAdminPostTagsRoundTrip`: create post dengan `tags:[1,2]`, update ke `[2]` → `post_tag` berisi satu baris; publik detail mengembalikan `tags:[{id:2,…}]`.
   - `TestAdminRequiresAuth`: tanpa sesi → 401.
   - `TestSlugify`: `"Kolaborasi Riset: AI & Data 2026"` → `"kolaborasi-riset-ai-data-2026"`.
-- [ ] **Step 2:** `go test ./internal/content/` → FAIL.
-- [ ] **Step 3:** Implement. Query dibangun dari deskriptor dengan whitelist nama kolom (nama kolom tidak pernah diambil dari input mentah); nilai selalu parameter `?`. Field `list` disimpan JSON array string.
-- [ ] **Step 4:** Tes → PASS.
-- [ ] **Step 5:** Commit `feat(api): mesin resource konten publik dan admin`.
+- [x] **Step 2:** `go test ./internal/content/` → FAIL.
+- [x] **Step 3:** Implement. Query dibangun dari deskriptor dengan whitelist nama kolom (nama kolom tidak pernah diambil dari input mentah); nilai selalu parameter `?`. Field `list` disimpan JSON array string.
+- [x] **Step 4:** Tes → PASS.
+- [x] **Step 5:** Commit `feat(api): mesin resource konten publik dan admin`.
 
 ---
 
@@ -234,9 +236,9 @@ func Registry() map[string]Resource
 - `GET /api/public/posts` menerima `category=<slug>`, `tag=<slug>`, `author=<slug>`, `featured=1`; urutan default `published_at DESC`. Item list menyertakan `excerpt`, `featured_image`, `published_at`, `reading_time`, `author{slug,name}`, `category{slug,name}`.
 - `GET /api/public/posts/{slug}` menyertakan `content_html`, `tags`, dan `related` (maks 3 post published lain dari kategori sama).
 
-- [ ] **Step 1: Tes gagal** — `TestPostsFilterByCategorySlug`, `TestPostsFilterByTagSlug`, `TestPostsFilterByAuthorSlug` (masing-masing hanya post yang cocok & terlihat publik); `TestPostDetailRelatedExcludesSelfAndDrafts`; `TestCategoryNameFallbackEN` (kategori tanpa `name_en` → nama ID pada `locale=en`).
-- [ ] **Step 2:** FAIL. **Step 3:** Implement filter sebagai `Filter` khusus pada deskriptor `posts` (join via slug). **Step 4:** PASS.
-- [ ] **Step 5:** Commit `feat(api): filter dan detail berita`.
+- [x] **Step 1: Tes gagal** — `TestPostsFilterByCategorySlug`, `TestPostsFilterByTagSlug`, `TestPostsFilterByAuthorSlug` (masing-masing hanya post yang cocok & terlihat publik); `TestPostDetailRelatedExcludesSelfAndDrafts`; `TestCategoryNameFallbackEN` (kategori tanpa `name_en` → nama ID pada `locale=en`).
+- [x] **Step 2:** FAIL. **Step 3:** Implement filter sebagai `Filter` khusus pada deskriptor `posts` (join via slug). **Step 4:** PASS.
+- [x] **Step 5:** Commit `feat(api): filter dan detail berita`.
 
 ---
 
@@ -257,14 +259,14 @@ func Registry() map[string]Resource
 - `POST /api/public/contact {name,email,phone?,subject,message}` → 201; rate limit 5/menit/IP; field `website` (honeypot) terisi → 201 tanpa menyimpan. Admin: resource-like `GET /api/admin/contact-messages`, `PUT /api/admin/contact-messages/{id}/read`.
 - `GET /api/public/redirects` → `[{from,to,code}]` aktif (dipakai proxy web, di-cache).
 
-- [ ] **Step 1: Tes gagal** —
+- [x] **Step 1: Tes gagal** —
   - `TestUploadAcceptsPNG` (201, file ada di disk, baris `media_assets`).
   - `TestUploadRejectsPHP` (`shell.php` → 400 `file_type`), `TestUploadRejectsDoubleExtension` (`x.jpg.php` → 400), `TestUploadRejectsSpoofedImage` (`x.jpg` berisi `<?php` → 400), `TestUploadTooLarge` (11 MB → 413); keempatnya: tidak ada file baru di `STORAGE_DIR`.
   - `TestServeMediaTraversal` (`/media/../go.mod` → 404).
   - `TestSettingsFallbackEN`, `TestMenuTreeOrder` (anak urut `sort_order`), `TestStatsCountsActiveOnly`.
   - `TestContactValidation` (email tidak valid → 422), `TestContactHoneypot` (tidak tersimpan), `TestContactRateLimit` (ke-6 → 429).
-- [ ] **Step 2:** FAIL. **Step 3:** Implement. **Step 4:** PASS.
-- [ ] **Step 5:** Commit `feat(api): media, settings, menu, statistik, kontak, redirect`.
+- [x] **Step 2:** FAIL. **Step 3:** Implement. **Step 4:** PASS.
+- [x] **Step 5:** Commit `feat(api): media, settings, menu, statistik, kontak, redirect`.
 
 ---
 
@@ -282,9 +284,9 @@ func Registry() map[string]Resource
 - Tipe di `src/types/api.ts`: `Paged<T> = { data: T[]; meta: { page: number; per_page: number; total: number } }`, `Journal`, `Research`, `Activity`, `Collaboration`, `Member`, `Faq`, `Page`, `Post`, `PostListItem`, `Category`, `Tag`, `Author`, `Settings`, `MenuItem`, `Stats` — field persis sama dengan JSON publik Task 4–6.
 - Pesan UI (`messages/*.json`) memakai namespace `nav`, `common`, `home`, `journals`, `researches`, `activities`, `collaborations`, `members`, `news`, `contact`, `faq`, `notFound`.
 
-- [ ] **Step 1: Tes gagal** (Vitest) — `apiGet` membangun URL `…/api/public/journals?locale=en&page=2` dari `query`; melempar `NotFoundError` pada 404; melempar `ApiError` dengan `status=500`.
-- [ ] **Step 2:** `npm test` → FAIL. **Step 3:** Implement + pindahkan/pangkas rute + i18n. **Step 4:** `npm test` → PASS; `npm run build` sukses; `npm run dev` lalu `/` → 307 ke `/id`, `/en` merender home Acadia dengan `<html lang="en">`.
-- [ ] **Step 5:** Commit `feat(web): fondasi i18n, pangkas template, klien API`.
+- [x] **Step 1: Tes gagal** (Vitest) — `apiGet` membangun URL `…/api/public/journals?locale=en&page=2` dari `query`; melempar `NotFoundError` pada 404; melempar `ApiError` dengan `status=500`.
+- [x] **Step 2:** `npm test` → FAIL. **Step 3:** Implement + pindahkan/pangkas rute + i18n. **Step 4:** `npm test` → PASS; `npm run build` sukses; `npm run dev` lalu `/` → 307 ke `/id`, `/en` merender home Acadia dengan `<html lang="en">`.
+- [x] **Step 5:** Commit `feat(web): fondasi i18n, pangkas template, klien API`.
 
 ---
 
@@ -298,9 +300,9 @@ func Registry() map[string]Resource
 - `SiteHeader({ menu, settings, locale })`, `SiteFooter({ menu, settings, locale })` — server component pembungkus yang memanggil komponen Acadia.
 - `LanguageSwitcher` — client; mengganti prefiks locale pada path aktif, mempertahankan query.
 
-- [ ] **Step 1:** Playwright `e2e/layout.spec.ts` (gagal dulu): `/id` menampilkan logo dari settings, item menu header dari API, footer berisi email kontak; klik `EN` di `/id/jurnal?page=2` → URL `/en/jurnal?page=2`.
-- [ ] **Step 2:** Jalankan → FAIL. **Step 3:** Implement. **Step 4:** PASS.
-- [ ] **Step 5:** Commit `feat(web): header dan footer dinamis + pemilih bahasa`.
+- [x] **Step 1:** Playwright `e2e/layout.spec.ts` (gagal dulu): `/id` menampilkan logo dari settings, item menu header dari API, footer berisi email kontak; klik `EN` di `/id/jurnal?page=2` → URL `/en/jurnal?page=2`.
+- [x] **Step 2:** Jalankan → FAIL. **Step 3:** Implement. **Step 4:** PASS.
+- [x] **Step 5:** Commit `feat(web): header dan footer dinamis + pemilih bahasa`.
 
 > Playwright berjalan terhadap `go run ./cmd/api` (DB `new_apri_test` di-seed oleh `apps/api/cmd/seed-e2e`, dibuat di task ini: 1 admin `admin@apri.test`, 3 data per resource termasuk satu nonaktif/draft, settings, menu) dan `next dev`. Konfigurasi `webServer` di `playwright.config.ts` menyalakan keduanya.
 
@@ -327,9 +329,9 @@ func Registry() map[string]Resource
 - Parameter list di URL: `page`, `q`, dan filter (`kategori`, `status`, `tipe`, `wilayah`, `tag`, `penulis`) dipetakan ke filter API (`category`, `status`, `<resource>_type`, `region`, `tag`, `author`).
 - Konten HTML (`body_html`, `content_html`, `description`) dirender lewat `SafeHtml({ html })` yang menyanitasi dengan `isomorphic-dompurify`.
 
-- [ ] **Step 1:** Playwright `e2e/public.spec.ts` (gagal dulu): tiap rute list menampilkan 2 item aktif (bukan yang nonaktif); detail item aktif 200 dengan judulnya; detail nonaktif/draft → halaman 404 Acadia (status 404); `/en/jurnal/<slug>` dengan `title_en` kosong menampilkan judul ID; filter `?q=` mempersempit hasil; form kontak sukses menampilkan pesan terima kasih.
-- [ ] **Step 2:** FAIL. **Step 3:** Implement rute per baris tabel. **Step 4:** PASS; `npm run build` sukses.
-- [ ] **Step 5:** Commit per kelompok rute (beranda+tentang, direktori, berita, halaman statis+kontak).
+- [x] **Step 1:** Playwright `e2e/public.spec.ts` (gagal dulu): tiap rute list menampilkan 2 item aktif (bukan yang nonaktif); detail item aktif 200 dengan judulnya; detail nonaktif/draft → halaman 404 Acadia (status 404); `/en/jurnal/<slug>` dengan `title_en` kosong menampilkan judul ID; filter `?q=` mempersempit hasil; form kontak sukses menampilkan pesan terima kasih.
+- [x] **Step 2:** FAIL. **Step 3:** Implement rute per baris tabel. **Step 4:** PASS; `npm run build` sukses.
+- [x] **Step 5:** Commit per kelompok rute (beranda+tentang, direktori, berita, halaman statis+kontak).
 
 ---
 
@@ -364,9 +366,9 @@ func Registry() map[string]Resource
 - Proxy: ambil `GET /api/public/redirects` (cache in-memory 5 menit), cocokkan path persis → redirect dengan `code`; lalu next-intl.
 - `sitemap.ts`: semua item publik terlihat × 2 locale, dengan `alternates.languages`. `robots.ts`: allow `/`, disallow `/admin`, `/api`; sitemap URL. `feed.xml`: RSS 2.0, 20 post terbaru (ID).
 
-- [ ] **Step 1: Tes gagal** — Vitest: setiap baris tabel di atas cocok (`/jurnal/abc` → `/id/jurnal/abc`; `/p/jurnal` → `/id/jurnal`, bukan `/id/p/jurnal`); tidak ada `destination` yang juga cocok dengan `source` lain (tidak ada rantai). `buildMetadata` menghasilkan canonical & hreflang yang benar. Playwright `e2e/seo.spec.ts`: `GET /jurnal/tidak-ada` → satu respons 308/301 ke `/id/jurnal/tidak-ada` lalu status 404; `/sitemap.xml` memuat URL `/id/…` dan `/en/…` item aktif dan **tidak** memuat item draft/nonaktif; `/feed.xml` tidak memuat post terjadwal masa depan; redirect dari tabel `redirects` DB berjalan.
-- [ ] **Step 2:** FAIL. **Step 3:** Implement. **Step 4:** PASS.
-- [ ] **Step 5:** Commit `feat(web): seo, sitemap, feed, redirect url lama`.
+- [x] **Step 1: Tes gagal** — Vitest: setiap baris tabel di atas cocok (`/jurnal/abc` → `/id/jurnal/abc`; `/p/jurnal` → `/id/jurnal`, bukan `/id/p/jurnal`); tidak ada `destination` yang juga cocok dengan `source` lain (tidak ada rantai). `buildMetadata` menghasilkan canonical & hreflang yang benar. Playwright `e2e/seo.spec.ts`: `GET /jurnal/tidak-ada` → satu respons 308/301 ke `/id/jurnal/tidak-ada` lalu status 404; `/sitemap.xml` memuat URL `/id/…` dan `/en/…` item aktif dan **tidak** memuat item draft/nonaktif; `/feed.xml` tidak memuat post terjadwal masa depan; redirect dari tabel `redirects` DB berjalan.
+- [x] **Step 2:** FAIL. **Step 3:** Implement. **Step 4:** PASS.
+- [x] **Step 5:** Commit `feat(web): seo, sitemap, feed, redirect url lama`.
 
 ---
 
@@ -384,9 +386,9 @@ func Registry() map[string]Resource
 - Sidebar: Beranda, Berita (Post, Kategori, Tag, Penulis), Profil (Halaman, Anggota, Kerja Sama, Penelitian, Aktivitas, Jurnal, FAQ), Situs (Pengaturan, Menu, Redirect), Pesan Kontak, Keluar. Label dari `Resource.Label`.
 - Setelah simpan: panggil `POST /api/revalidate` Next (route handler `src/app/api/revalidate/route.ts`, hanya menerima request dengan cookie admin valid) → `revalidatePath('/[locale]', 'layout')`. *(Catatan: `/api/revalidate` dilayani Next, bukan Go. Rewrite `/api/:path*` dari Task 7 bertipe default (afterFiles), jadi route handler Next ini didahulukan; Nginx produksi meneruskan path ini ke Next — lihat Task 13.)*
 
-- [ ] **Step 1:** Playwright `e2e/admin.spec.ts` (gagal dulu): `/admin` tanpa login → `/admin/login`; login salah menampilkan "Email atau password salah"; login benar → dashboard; buat jurnal dengan judul ID + EN + unggah sampul PNG → muncul di `/id/jurnal` dan `/en/jurnal` dengan judul masing-masing; simpan tanpa judul menampilkan pesan galat di bawah field; buat post dengan kategori & 2 tag, status published → tampil di `/id/berita`; ubah pengaturan `hero_title` → beranda berubah; keluar → kembali ke login.
-- [ ] **Step 2:** FAIL. **Step 3:** Implement. **Step 4:** PASS; `npm run build` sukses.
-- [ ] **Step 5:** Commit `feat(web): panel admin konten`.
+- [x] **Step 1:** Playwright `e2e/admin.spec.ts` (gagal dulu): `/admin` tanpa login → `/admin/login`; login salah menampilkan "Email atau password salah"; login benar → dashboard; buat jurnal dengan judul ID + EN + unggah sampul PNG → muncul di `/id/jurnal` dan `/en/jurnal` dengan judul masing-masing; simpan tanpa judul menampilkan pesan galat di bawah field; buat post dengan kategori & 2 tag, status published → tampil di `/id/berita`; ubah pengaturan `hero_title` → beranda berubah; keluar → kembali ke login.
+- [x] **Step 2:** FAIL. **Step 3:** Implement. **Step 4:** PASS; `npm run build` sukses.
+- [x] **Step 5:** Commit `feat(web): panel admin konten`.
 
 ---
 
@@ -403,15 +405,15 @@ func Registry() map[string]Resource
 - Pemetaan: upsert berdasarkan `slug` (`INSERT … ON DUPLICATE KEY UPDATE`) sehingga perintah bisa diulang; status post `draft,in_review,needs_revision,approved,scheduled` → `draft` kecuali `scheduled` dengan `scheduled_at` → `published` + `published_at=scheduled_at`; `published` → `published`; `archived` → `archived`. `posts.content_html` lama → `content_html` (ID). `site_settings` lama → kolom yang sama namanya; `site_name` tetap `APRI` bila lama berisi `Apri Magazine`. `comments` & `users` tidak disentuh. `menus/menu_items` lama → `menu_items` (location `header`/`footer` sesuai menu lama); URL internal disimpan **tanpa** prefiks locale dan dipetakan ke rute baru memakai fungsi Go `legacy.MapPath(old string) string` yang mengikuti tabel Task 10 tanpa `/id` (mis. `/posts/x` → `/berita/x`, `/about` → `/tentang`); komponen menu web menambahkan locale aktif ke URL yang diawali `/`. Tambah tes `TestMapPath` untuk lima contoh tersebut.
 - CLI: `go run ./cmd/migrate-legacy [-dry-run]` membaca `LEGACY_DSN`, `DATABASE_DSN`, `LEGACY_STORAGE_DIR`, `STORAGE_DIR`, `LEGACY_BASE_URL`; mencetak `Report` sebagai tabel.
 
-- [ ] **Step 1: Tes gagal** —
+- [x] **Step 1: Tes gagal** —
   - `TestRewriteHTML`: `<img src="/storage/posts/a.jpg">`, `<img src="https://apri.or.id/storage/b.png">`, `<a href="http://apri.or.id/storage/c.pdf">` → `/media/posts/a.jpg`, `/media/b.png`, `/media/c.pdf`; `<img src="https://lain.com/storage/x.jpg">` tidak berubah.
   - `TestMigrateJournalsAndFiles`: 2 jurnal fixture (satu dengan `cover_image` yang ada, satu yang hilang) → 2 baris di `dst`, `cover_image='/media/journals/a.jpg'` dan file tersalin; yang hilang → NULL + tercatat di `MissingFiles`.
   - `TestMigratePostStatuses`: tiap status lama terpetakan seperti di atas; tag & kategori terhubung.
   - `TestMigrateIsIdempotent`: `Run` dua kali → jumlah baris sama, run kedua `inserted=0`.
   - `TestMigrateDryRunWritesNothing`.
-- [ ] **Step 2:** FAIL. **Step 3:** Implement (satu transaksi per tabel). **Step 4:** PASS.
-- [ ] **Step 5:** Uji coba ke salinan nyata: `go run ./cmd/migrate-legacy -dry-run` terhadap DB lama → laporan masuk akal (jumlah per tabel sama dengan `SELECT COUNT(*)` di DB lama untuk baris yang dimigrasi); tunjukkan laporan ke pemilik proyek sebelum run sungguhan.
-- [ ] **Step 6:** Commit `feat(api): migrasi data dari situs laravel`.
+- [x] **Step 2:** FAIL. **Step 3:** Implement (satu transaksi per tabel). **Step 4:** PASS.
+- [x] **Step 5:** Uji coba ke salinan nyata: `go run ./cmd/migrate-legacy -dry-run` terhadap DB lama → laporan masuk akal (jumlah per tabel sama dengan `SELECT COUNT(*)` di DB lama untuk baris yang dimigrasi); tunjukkan laporan ke pemilik proyek sebelum run sungguhan.
+- [x] **Step 6:** Commit `feat(api): migrasi data dari situs laravel`.
 
 ---
 
@@ -427,7 +429,7 @@ func Registry() map[string]Resource
 
 - [ ] **Step 1:** `go build -o bin/apri-api ./cmd/api` dan `npm run build` sukses; `nginx -t` terhadap file contoh (di VPS/staging) lulus.
 - [ ] **Step 2:** Di staging: jalankan kedua service, jalankan seluruh suite Playwright terhadap URL staging (`BASE_URL=https://staging… npx playwright test`) → PASS.
-- [ ] **Step 3:** Commit `chore: konfigurasi deploy dan checklist cutover`.
+- [x] **Step 3:** Commit `chore: konfigurasi deploy dan checklist cutover`.
 
 ---
 
